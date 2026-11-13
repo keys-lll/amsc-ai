@@ -1,0 +1,1815 @@
+{
+  "23.697,120.522": {
+    "fuel": [
+      {
+        "name": "福懋雲林路加油站(直營+自助)",
+        "lat": 23.695804,
+        "lon": 120.52028539999998,
+        "type": "fuel",
+        "provider": "google"
+      },
+      {
+        "name": "台糖文化中油加油站",
+        "lat": 23.6944579,
+        "lon": 120.52504490000001,
+        "type": "fuel",
+        "provider": "google"
+      },
+      {
+        "name": "台灣中油 斗六站（直營）",
+        "lat": 23.700841099999998,
+        "lon": 120.5275793,
+        "type": "fuel",
+        "provider": "google"
+      },
+      {
+        "name": "福懋鎮南加油站(直營)",
+        "lat": 23.7037162,
+        "lon": 120.53910040000001,
+        "type": "fuel",
+        "provider": "google"
+      },
+      {
+        "name": "台灣中油 北基正心加油站",
+        "lat": 23.7145969,
+        "lon": 120.5315282,
+        "type": "fuel",
+        "provider": "google"
+      },
+      {
+        "name": "福懋百利加油站(直營+自助)",
+        "lat": 23.71427,
+        "lon": 120.53357199999999,
+        "type": "fuel",
+        "provider": "google"
+      },
+      {
+        "name": "宏大油品行",
+        "lat": 23.7091851,
+        "lon": 120.540339,
+        "type": "fuel",
+        "provider": "google"
+      },
+      {
+        "name": "中油加盟 佳得美雲林站",
+        "lat": 23.6864103,
+        "lon": 120.49822049999999,
+        "type": "fuel",
+        "provider": "google"
+      },
+      {
+        "name": "台灣中油 佳得美斗六站(加盟)",
+        "lat": 23.7001848,
+        "lon": 120.5485075,
+        "type": "fuel",
+        "provider": "google"
+      },
+      {
+        "name": "古坑-中油加盟 台糖綠揚站，附設gogoro換電站",
+        "lat": 23.675983199999997,
+        "lon": 120.53758549999999,
+        "type": "fuel",
+        "provider": "google"
+      }
+    ],
+    "rest_area": [],
+    "toilets": [
+      {
+        "name": "金瓜鼠廁所 （斗六膨鼠公園）",
+        "lat": 23.6957947,
+        "lon": 120.52922120000001,
+        "type": "toilets",
+        "provider": "google"
+      },
+      {
+        "name": "星座廁所 / Toilet （斗六膨鼠公園）",
+        "lat": 23.6974412,
+        "lon": 120.5311007,
+        "type": "toilets",
+        "provider": "google"
+      },
+      {
+        "name": "附近公廁",
+        "lat": 23.6966031,
+        "lon": 120.54392139999999,
+        "type": "toilets",
+        "provider": "google"
+      },
+      {
+        "name": "斗六籽公廁",
+        "lat": 23.7052555,
+        "lon": 120.5422115,
+        "type": "toilets",
+        "provider": "google"
+      },
+      {
+        "name": "公園廁所",
+        "lat": 23.7003105,
+        "lon": 120.5441359,
+        "type": "toilets",
+        "provider": "google"
+      },
+      {
+        "name": "附近公廁",
+        "lat": 23.6958743,
+        "lon": 120.54458989999999,
+        "type": "toilets",
+        "provider": "google"
+      },
+      {
+        "name": "公廁",
+        "lat": 23.709252600000003,
+        "lon": 120.5453332,
+        "type": "toilets",
+        "provider": "google"
+      },
+      {
+        "name": "斗六糖廠竹創基地-性別友善廁所",
+        "lat": 23.676374799999998,
+        "lon": 120.53883669999999,
+        "type": "toilets",
+        "provider": "google"
+      }
+    ],
+    "convenience": [
+      {
+        "name": "7-ELEVEN 雲醫門市",
+        "lat": 23.6985459,
+        "lon": 120.5250676,
+        "type": "convenience",
+        "provider": "google"
+      },
+      {
+        "name": "萊爾富便利商店 斗六斗醫店",
+        "lat": 23.6969881,
+        "lon": 120.52612959999998,
+        "type": "convenience",
+        "provider": "google"
+      },
+      {
+        "name": "OK便利商店 雲林縣府店",
+        "lat": 23.699467,
+        "lon": 120.525589,
+        "type": "convenience",
+        "provider": "google"
+      },
+      {
+        "name": "萊爾富便利商店 斗六府文店",
+        "lat": 23.6948758,
+        "lon": 120.52758689999999,
+        "type": "convenience",
+        "provider": "google"
+      },
+      {
+        "name": "640雲林縣斗六市雲林路二段411號",
+        "lat": 23.6992166,
+        "lon": 120.52898900000001,
+        "type": "convenience",
+        "provider": "google"
+      },
+      {
+        "name": "全家便利商店 斗六龍潭店",
+        "lat": 23.691746499999997,
+        "lon": 120.52840379999999,
+        "type": "convenience",
+        "provider": "google"
+      },
+      {
+        "name": "美廉社 斗六龍潭店",
+        "lat": 23.691380400000003,
+        "lon": 120.52838469999999,
+        "type": "convenience",
+        "provider": "google"
+      },
+      {
+        "name": "7-ELEVEN 雲龍門市",
+        "lat": 23.692121,
+        "lon": 120.52934300000001,
+        "type": "convenience",
+        "provider": "google"
+      },
+      {
+        "name": "全家便利商店 斗六四維店",
+        "lat": 23.692154799999997,
+        "lon": 120.5296231,
+        "type": "convenience",
+        "provider": "google"
+      },
+      {
+        "name": "全家便利商店 斗六保明店",
+        "lat": 23.705347,
+        "lon": 120.5290083,
+        "type": "convenience",
+        "provider": "google"
+      },
+      {
+        "name": "萊爾富便利商店-斗六雲德店",
+        "lat": 23.698974699999997,
+        "lon": 120.5350122,
+        "type": "convenience",
+        "provider": "google"
+      },
+      {
+        "name": "全家便利商店 斗六斗金店",
+        "lat": 23.700944099999997,
+        "lon": 120.53448329999999,
+        "type": "convenience",
+        "provider": "google"
+      },
+      {
+        "name": "全家便利商店 斗六久安店",
+        "lat": 23.6918193,
+        "lon": 120.5096403,
+        "type": "convenience",
+        "provider": "google"
+      },
+      {
+        "name": "7-ELEVEN 永建門市",
+        "lat": 23.7040282,
+        "lon": 120.5339488,
+        "type": "convenience",
+        "provider": "google"
+      }
+    ],
+    "restaurant": [
+      {
+        "name": "元氣早餐吧",
+        "lat": 23.695925,
+        "lon": 120.52063319999999,
+        "type": "restaurant",
+        "provider": "google"
+      },
+      {
+        "name": "班長好麻油雞#斗六麻油雞#雲林麻油雞#冬至進補#年菜禮盒",
+        "lat": 23.696711,
+        "lon": 120.52383760000001,
+        "type": "restaurant",
+        "provider": "google"
+      },
+      {
+        "name": "酒鬍子創意鍋燒 斗六店",
+        "lat": 23.6983045,
+        "lon": 120.52405180000001,
+        "type": "restaurant",
+        "provider": "google"
+      },
+      {
+        "name": "上豪雞火雞肉飯",
+        "lat": 23.698079999999997,
+        "lon": 120.52435679999999,
+        "type": "restaurant",
+        "provider": "google"
+      },
+      {
+        "name": "呷包子",
+        "lat": 23.698372,
+        "lon": 120.52473119999999,
+        "type": "restaurant",
+        "provider": "google"
+      },
+      {
+        "name": "斗六市三味小館",
+        "lat": 23.6985569,
+        "lon": 120.52526759999998,
+        "type": "restaurant",
+        "provider": "google"
+      },
+      {
+        "name": "台大素食坊",
+        "lat": 23.6978601,
+        "lon": 120.5256456,
+        "type": "restaurant",
+        "provider": "google"
+      },
+      {
+        "name": "阿麗素食",
+        "lat": 23.698159699999998,
+        "lon": 120.52555409999998,
+        "type": "restaurant",
+        "provider": "google"
+      },
+      {
+        "name": "後庄大滷麵",
+        "lat": 23.6999209,
+        "lon": 120.5241008,
+        "type": "restaurant",
+        "provider": "google"
+      },
+      {
+        "name": "台灣第一張 鹹酥雞",
+        "lat": 23.698719099999998,
+        "lon": 120.52537400000001,
+        "type": "restaurant",
+        "provider": "google"
+      },
+      {
+        "name": "蛋品",
+        "lat": 23.698732099999997,
+        "lon": 120.52538270000001,
+        "type": "restaurant",
+        "provider": "google"
+      },
+      {
+        "name": "極品小吃店",
+        "lat": 23.698013,
+        "lon": 120.52586559999997,
+        "type": "restaurant",
+        "provider": "google"
+      },
+      {
+        "name": "紅豆美食坊",
+        "lat": 23.6964602,
+        "lon": 120.52600369999999,
+        "type": "restaurant",
+        "provider": "google"
+      },
+      {
+        "name": "養身元氣屋",
+        "lat": 23.6990652,
+        "lon": 120.5253831,
+        "type": "restaurant",
+        "provider": "google"
+      },
+      {
+        "name": "吳記清燉牛羊肉",
+        "lat": 23.699106999999998,
+        "lon": 120.5254614,
+        "type": "restaurant",
+        "provider": "google"
+      }
+    ],
+    "fast_food": [
+      {
+        "name": "禾味香小吃",
+        "lat": 23.6961114,
+        "lon": 120.5261968,
+        "type": "fast_food",
+        "provider": "google"
+      },
+      {
+        "name": "夯-炭烤吐司",
+        "lat": 23.692062099999998,
+        "lon": 120.5285845,
+        "type": "fast_food",
+        "provider": "google"
+      },
+      {
+        "name": "炸雞大獅 雲林斗六雲科店",
+        "lat": 23.691635299999998,
+        "lon": 120.52879000000001,
+        "type": "fast_food",
+        "provider": "google"
+      },
+      {
+        "name": "烙一手好餅",
+        "lat": 23.6920488,
+        "lon": 120.52992529999999,
+        "type": "fast_food",
+        "provider": "google"
+      },
+      {
+        "name": "麥當勞-斗六雲林餐廳",
+        "lat": 23.703055,
+        "lon": 120.53151849999999,
+        "type": "fast_food",
+        "provider": "google"
+      },
+      {
+        "name": "耐肯輕食炸雞(斗六店)",
+        "lat": 23.705525599999998,
+        "lon": 120.53465139999999,
+        "type": "fast_food",
+        "provider": "google"
+      },
+      {
+        "name": "肯德基KFC-斗六民生餐廳",
+        "lat": 23.701329599999998,
+        "lon": 120.53716070000002,
+        "type": "fast_food",
+        "provider": "google"
+      },
+      {
+        "name": "順風雞排—斗六雲科ㄧ店",
+        "lat": 23.7006971,
+        "lon": 120.53804489999999,
+        "type": "fast_food",
+        "provider": "google"
+      },
+      {
+        "name": "拿坡里披薩 斗六店",
+        "lat": 23.7009285,
+        "lon": 120.53840170000001,
+        "type": "fast_food",
+        "provider": "google"
+      },
+      {
+        "name": "斗六夜市沙威瑪",
+        "lat": 23.6960898,
+        "lon": 120.54329469999999,
+        "type": "fast_food",
+        "provider": "google"
+      },
+      {
+        "name": "秧漾早午晚餐盒",
+        "lat": 23.7070822,
+        "lon": 120.54069559999999,
+        "type": "fast_food",
+        "provider": "google"
+      },
+      {
+        "name": "麥當勞-斗六西平餐廳",
+        "lat": 23.715398399999998,
+        "lon": 120.5313407,
+        "type": "fast_food",
+        "provider": "google"
+      },
+      {
+        "name": "肯德基斗六民生二餐廳",
+        "lat": 23.7104294,
+        "lon": 120.540099,
+        "type": "fast_food",
+        "provider": "google"
+      },
+      {
+        "name": "老潮興汕頭火鍋｜熱炒｜串燒",
+        "lat": 23.711934799999998,
+        "lon": 120.5388969,
+        "type": "fast_food",
+        "provider": "google"
+      },
+      {
+        "name": "大崙可麗餅",
+        "lat": 23.681117,
+        "lon": 120.53822019999998,
+        "type": "fast_food",
+        "provider": "google"
+      }
+    ],
+    "cafe": [
+      {
+        "name": "悠栽小舖",
+        "lat": 23.6961647,
+        "lon": 120.5242497,
+        "type": "cafe",
+        "provider": "google"
+      },
+      {
+        "name": "感覺咖啡249號",
+        "lat": 23.6948719,
+        "lon": 120.52709580000001,
+        "type": "cafe",
+        "provider": "google"
+      },
+      {
+        "name": "紅果精品咖啡",
+        "lat": 23.6989621,
+        "lon": 120.52759429999998,
+        "type": "cafe",
+        "provider": "google"
+      },
+      {
+        "name": "CAFE!N 硬咖啡 雲林斗六門市",
+        "lat": 23.6985015,
+        "lon": 120.52789829999999,
+        "type": "cafe",
+        "provider": "google"
+      },
+      {
+        "name": "Homi House 咖啡",
+        "lat": 23.6909112,
+        "lon": 120.5272574,
+        "type": "cafe",
+        "provider": "google"
+      },
+      {
+        "name": "舒院·私宅咖啡",
+        "lat": 23.693585799999997,
+        "lon": 120.52973549999999,
+        "type": "cafe",
+        "provider": "google"
+      },
+      {
+        "name": "山嵐義式咖啡",
+        "lat": 23.6979456,
+        "lon": 120.5316725,
+        "type": "cafe",
+        "provider": "google"
+      },
+      {
+        "name": "原域咖啡-雲科二店",
+        "lat": 23.6923839,
+        "lon": 120.53136579999999,
+        "type": "cafe",
+        "provider": "google"
+      },
+      {
+        "name": "幸福珈琲館 (幸せ Café)",
+        "lat": 23.692748599999998,
+        "lon": 120.5325324,
+        "type": "cafe",
+        "provider": "google"
+      },
+      {
+        "name": "Starbucks星巴克 斗六門市",
+        "lat": 23.7032603,
+        "lon": 120.5313325,
+        "type": "cafe",
+        "provider": "google"
+      },
+      {
+        "name": "MOKA",
+        "lat": 23.70222,
+        "lon": 120.53245799999998,
+        "type": "cafe",
+        "provider": "google"
+      },
+      {
+        "name": "卡璐佶 雲科大店 （請從大學路雲科大正門口進入）",
+        "lat": 23.6920394,
+        "lon": 120.5334719,
+        "type": "cafe",
+        "provider": "google"
+      },
+      {
+        "name": "一瞬咖啡",
+        "lat": 23.7014797,
+        "lon": 120.5337264,
+        "type": "cafe",
+        "provider": "google"
+      },
+      {
+        "name": "卡莫卡巧克力莊園 CAMACA",
+        "lat": 23.7014207,
+        "lon": 120.5337661,
+        "type": "cafe",
+        "provider": "google"
+      },
+      {
+        "name": "NEXT CHAPTER 新篇章咖啡",
+        "lat": 23.6935999,
+        "lon": 120.5344405,
+        "type": "cafe",
+        "provider": "google"
+      }
+    ],
+    "clothes": [
+      {
+        "name": "好囍好事Dressing House 斗六館（預約制）",
+        "lat": 23.6935078,
+        "lon": 120.52625400000001,
+        "type": "clothes",
+        "provider": "google"
+      },
+      {
+        "name": "禾麥精品名店",
+        "lat": 23.694017,
+        "lon": 120.526979,
+        "type": "clothes",
+        "provider": "google"
+      },
+      {
+        "name": "感覺真好手工內衣",
+        "lat": 23.702537900000003,
+        "lon": 120.5224657,
+        "type": "clothes",
+        "provider": "google"
+      },
+      {
+        "name": "Min’s服飾工作室",
+        "lat": 23.6989914,
+        "lon": 120.5281277,
+        "type": "clothes",
+        "provider": "google"
+      },
+      {
+        "name": "媽媽寶寶",
+        "lat": 23.700944999999997,
+        "lon": 120.52875929999998,
+        "type": "clothes",
+        "provider": "google"
+      },
+      {
+        "name": "麗兒采家 斗六門市",
+        "lat": 23.7010896,
+        "lon": 120.52884169999999,
+        "type": "clothes",
+        "provider": "google"
+      },
+      {
+        "name": "Block Studio",
+        "lat": 23.693287299999998,
+        "lon": 120.5295625,
+        "type": "clothes",
+        "provider": "google"
+      },
+      {
+        "name": "LADY LOVE | 雲林店",
+        "lat": 23.7017556,
+        "lon": 120.5298565,
+        "type": "clothes",
+        "provider": "google"
+      },
+      {
+        "name": "GIORDANO佐丹奴_斗六店",
+        "lat": 23.7017556,
+        "lon": 120.5298565,
+        "type": "clothes",
+        "provider": "google"
+      },
+      {
+        "name": "VIZ CLASSIC男飾精品 萬家福雲林斗六店",
+        "lat": 23.7017556,
+        "lon": 120.5298565,
+        "type": "clothes",
+        "provider": "google"
+      },
+      {
+        "name": "曼黛瑪璉-雲林斗六萬家福專櫃",
+        "lat": 23.7017523,
+        "lon": 120.52985919999998,
+        "type": "clothes",
+        "provider": "google"
+      },
+      {
+        "name": "思薇爾 萬家福斗六專",
+        "lat": 23.7017523,
+        "lon": 120.52985919999998,
+        "type": "clothes",
+        "provider": "google"
+      },
+      {
+        "name": "依夢內衣 斗六店",
+        "lat": 23.701702599999997,
+        "lon": 120.5299248,
+        "type": "clothes",
+        "provider": "google"
+      },
+      {
+        "name": "法迪耐企業有限公司",
+        "lat": 23.701811,
+        "lon": 120.5298584,
+        "type": "clothes",
+        "provider": "google"
+      },
+      {
+        "name": "Ladies蕾黛絲 斗六家樂福",
+        "lat": 23.701811,
+        "lon": 120.5298584,
+        "type": "clothes",
+        "provider": "google"
+      }
+    ],
+    "pharmacy": [
+      {
+        "name": "尚陽中西藥局",
+        "lat": 23.702216,
+        "lon": 120.52987409999999,
+        "type": "pharmacy",
+        "provider": "google"
+      },
+      {
+        "name": "究安藥局",
+        "lat": 23.703073999999997,
+        "lon": 120.53104900000001,
+        "type": "pharmacy",
+        "provider": "google"
+      },
+      {
+        "name": "易昌連鎖藥局",
+        "lat": 23.703040899999998,
+        "lon": 120.5311421,
+        "type": "pharmacy",
+        "provider": "google"
+      },
+      {
+        "name": "好主人寵物雲林極光店",
+        "lat": 23.705661499999998,
+        "lon": 120.52818099999999,
+        "type": "pharmacy",
+        "provider": "google"
+      },
+      {
+        "name": "大樹連鎖藥局-斗六雲林店",
+        "lat": 23.7048086,
+        "lon": 120.53405790000001,
+        "type": "pharmacy",
+        "provider": "google"
+      },
+      {
+        "name": "大樹藥局-斗六民生店",
+        "lat": 23.7020815,
+        "lon": 120.53684659999999,
+        "type": "pharmacy",
+        "provider": "google"
+      },
+      {
+        "name": "鳳藥局",
+        "lat": 23.701691999999998,
+        "lon": 120.537591,
+        "type": "pharmacy",
+        "provider": "google"
+      },
+      {
+        "name": "勝存堂中藥行",
+        "lat": 23.6992639,
+        "lon": 120.53832120000001,
+        "type": "pharmacy",
+        "provider": "google"
+      },
+      {
+        "name": "博登藥局",
+        "lat": 23.7011869,
+        "lon": 120.53813269999999,
+        "type": "pharmacy",
+        "provider": "google"
+      },
+      {
+        "name": "禾民藥局",
+        "lat": 23.704258,
+        "lon": 120.539296,
+        "type": "pharmacy",
+        "provider": "google"
+      },
+      {
+        "name": "上好藥局銀髮照護 中山店",
+        "lat": 23.7042942,
+        "lon": 120.53941390000001,
+        "type": "pharmacy",
+        "provider": "google"
+      },
+      {
+        "name": "協濟堂中藥房",
+        "lat": 23.7059301,
+        "lon": 120.53946970000001,
+        "type": "pharmacy",
+        "provider": "google"
+      },
+      {
+        "name": "家康藥局",
+        "lat": 23.7125345,
+        "lon": 120.5343824,
+        "type": "pharmacy",
+        "provider": "google"
+      },
+      {
+        "name": "怡康健保藥局",
+        "lat": 23.708537000000003,
+        "lon": 120.5391158,
+        "type": "pharmacy",
+        "provider": "google"
+      },
+      {
+        "name": "明佑藥局",
+        "lat": 23.706748899999997,
+        "lon": 120.5404799,
+        "type": "pharmacy",
+        "provider": "google"
+      }
+    ],
+    "supermarket": [
+      {
+        "name": "美廉社 斗六龍潭店",
+        "lat": 23.691380400000003,
+        "lon": 120.52838469999999,
+        "type": "supermarket",
+        "provider": "google"
+      },
+      {
+        "name": "萬家福 斗六店",
+        "lat": 23.701556699999998,
+        "lon": 120.53059080000001,
+        "type": "supermarket",
+        "provider": "google"
+      },
+      {
+        "name": "台灣主婦聯盟生活消費合作社斗六站",
+        "lat": 23.7009711,
+        "lon": 120.53432819999999,
+        "type": "supermarket",
+        "provider": "google"
+      },
+      {
+        "name": "熊寶貝寵物用品",
+        "lat": 23.6984835,
+        "lon": 120.53687279999998,
+        "type": "supermarket",
+        "provider": "google"
+      },
+      {
+        "name": "全聯福利中心 斗六民生南店",
+        "lat": 23.704919300000004,
+        "lon": 120.5368487,
+        "type": "supermarket",
+        "provider": "google"
+      },
+      {
+        "name": "全聯福利中心Pxmart 斗六鎮南",
+        "lat": 23.6985939,
+        "lon": 120.54150579999998,
+        "type": "supermarket",
+        "provider": "google"
+      },
+      {
+        "name": "雲林純牛皮批發零售商",
+        "lat": 23.6897491,
+        "lon": 120.54012899999998,
+        "type": "supermarket",
+        "provider": "google"
+      },
+      {
+        "name": "全聯福利中心Pxmart 斗六西平",
+        "lat": 23.712228399999997,
+        "lon": 120.53542929999999,
+        "type": "supermarket",
+        "provider": "google"
+      },
+      {
+        "name": "美廉社 斗六仁義店",
+        "lat": 23.6808005,
+        "lon": 120.53846310000002,
+        "type": "supermarket",
+        "provider": "google"
+      },
+      {
+        "name": "全聯福利中心 斗六公正",
+        "lat": 23.7099008,
+        "lon": 120.5437155,
+        "type": "supermarket",
+        "provider": "google"
+      },
+      {
+        "name": "娘娘抖團購-斗六上海店",
+        "lat": 23.7144111,
+        "lon": 120.5412592,
+        "type": "supermarket",
+        "provider": "google"
+      },
+      {
+        "name": "全聯福利中心Pxmart 斗六上海",
+        "lat": 23.714936899999998,
+        "lon": 120.54208870000001,
+        "type": "supermarket",
+        "provider": "google"
+      }
+    ]
+  },
+  "24.148,120.674": {
+    "fuel": [
+      {
+        "name": "台灣中油-北基五權加油站",
+        "lat": 24.1465098,
+        "lon": 120.6718812,
+        "type": "fuel",
+        "provider": "google"
+      },
+      {
+        "name": "台灣中油向上路站｜直營",
+        "lat": 24.1464553,
+        "lon": 120.66797020000001,
+        "type": "fuel",
+        "provider": "google"
+      },
+      {
+        "name": "中油加盟 加得利站",
+        "lat": 24.141819299999998,
+        "lon": 120.6755853,
+        "type": "fuel",
+        "provider": "google"
+      },
+      {
+        "name": "台灣中油 英才站",
+        "lat": 24.15563,
+        "lon": 120.6766633,
+        "type": "fuel",
+        "provider": "google"
+      },
+      {
+        "name": "台灣中油大雅路站｜直營",
+        "lat": 24.155533199999997,
+        "lon": 120.6771826,
+        "type": "fuel",
+        "provider": "google"
+      },
+      {
+        "name": "台灣中油公園路站｜直營",
+        "lat": 24.1467666,
+        "lon": 120.68302229999998,
+        "type": "fuel",
+        "provider": "google"
+      },
+      {
+        "name": "台灣中油 健行路站",
+        "lat": 24.1592928,
+        "lon": 120.6756242,
+        "type": "fuel",
+        "provider": "google"
+      },
+      {
+        "name": "台灣中油大同站｜直營",
+        "lat": 24.1541996,
+        "lon": 120.68564370000001,
+        "type": "fuel",
+        "provider": "google"
+      },
+      {
+        "name": "中油加盟 重光站",
+        "lat": 24.1468419,
+        "lon": 120.65749489999999,
+        "type": "fuel",
+        "provider": "google"
+      },
+      {
+        "name": "台灣中油 忠明圓環站",
+        "lat": 24.156259199999997,
+        "lon": 120.65893039999999,
+        "type": "fuel",
+        "provider": "google"
+      },
+      {
+        "name": "達和加油站 台灣中油 五權路站",
+        "lat": 24.1328122,
+        "lon": 120.6670923,
+        "type": "fuel",
+        "provider": "google"
+      },
+      {
+        "name": "台灣中油 進化北路站",
+        "lat": 24.1628936,
+        "lon": 120.6818594,
+        "type": "fuel",
+        "provider": "google"
+      },
+      {
+        "name": "四季彩國際實業股份有限公司",
+        "lat": 24.1313577,
+        "lon": 120.66738009999999,
+        "type": "fuel",
+        "provider": "google"
+      },
+      {
+        "name": "全國加油站 五權路站",
+        "lat": 24.1311562,
+        "lon": 120.66748240000001,
+        "type": "fuel",
+        "provider": "google"
+      },
+      {
+        "name": "台亞石油 台亞三民西路加油站",
+        "lat": 24.1311309,
+        "lon": 120.66583800000001,
+        "type": "fuel",
+        "provider": "google"
+      }
+    ],
+    "rest_area": [],
+    "toilets": [
+      {
+        "name": "中華路夜市公廁",
+        "lat": 24.1463574,
+        "lon": 120.6785228,
+        "type": "toilets",
+        "provider": "google"
+      },
+      {
+        "name": "公共廁所",
+        "lat": 24.146355,
+        "lon": 120.6785723,
+        "type": "toilets",
+        "provider": "google"
+      },
+      {
+        "name": "廁所",
+        "lat": 24.1495684,
+        "lon": 120.68064020000001,
+        "type": "toilets",
+        "provider": "google"
+      },
+      {
+        "name": "第二公有零售市場廁所",
+        "lat": 24.1425463,
+        "lon": 120.6785875,
+        "type": "toilets",
+        "provider": "google"
+      },
+      {
+        "name": "英才公園公共廁所",
+        "lat": 24.154769899999998,
+        "lon": 120.6712265,
+        "type": "toilets",
+        "provider": "google"
+      },
+      {
+        "name": "公廁",
+        "lat": 24.1398253,
+        "lon": 120.6723965,
+        "type": "toilets",
+        "provider": "google"
+      },
+      {
+        "name": "中油公園路站廁所",
+        "lat": 24.146740500000003,
+        "lon": 120.683011,
+        "type": "toilets",
+        "provider": "google"
+      },
+      {
+        "name": "台中公園停車場廁所",
+        "lat": 24.1456782,
+        "lon": 120.6828249,
+        "type": "toilets",
+        "provider": "google"
+      },
+      {
+        "name": "公共廁所",
+        "lat": 24.13939,
+        "lon": 120.6723539,
+        "type": "toilets",
+        "provider": "google"
+      },
+      {
+        "name": "台中公園-公共廁所",
+        "lat": 24.1439426,
+        "lon": 120.6830251,
+        "type": "toilets",
+        "provider": "google"
+      },
+      {
+        "name": "旋轉木馬公廁",
+        "lat": 24.1439746,
+        "lon": 120.68306399999997,
+        "type": "toilets",
+        "provider": "google"
+      },
+      {
+        "name": "玉市",
+        "lat": 24.1423889,
+        "lon": 120.68269439999999,
+        "type": "toilets",
+        "provider": "google"
+      },
+      {
+        "name": "台中公園公廁",
+        "lat": 24.1453229,
+        "lon": 120.6842385,
+        "type": "toilets",
+        "provider": "google"
+      },
+      {
+        "name": "臺中市立大墩文化中心公廁",
+        "lat": 24.141238700000002,
+        "lon": 120.6657913,
+        "type": "toilets",
+        "provider": "google"
+      },
+      {
+        "name": "公廁（國立科學博物館植物園）",
+        "lat": 24.1568321,
+        "lon": 120.66820789999998,
+        "type": "toilets",
+        "provider": "google"
+      }
+    ],
+    "convenience": [
+      {
+        "name": "Market",
+        "lat": 24.1477358,
+        "lon": 120.67364819999999,
+        "type": "convenience",
+        "provider": "google"
+      },
+      {
+        "name": "全家便利商店 台中金可店",
+        "lat": 24.149290699999998,
+        "lon": 120.67496440000001,
+        "type": "convenience",
+        "provider": "google"
+      },
+      {
+        "name": "7-ELEVEN 台麗門市",
+        "lat": 24.146947299999997,
+        "lon": 120.67247189999998,
+        "type": "convenience",
+        "provider": "google"
+      },
+      {
+        "name": "全家便利商店 台中家豐店",
+        "lat": 24.149275000000003,
+        "lon": 120.6723459,
+        "type": "convenience",
+        "provider": "google"
+      },
+      {
+        "name": "7-ELEVEN 篤行門市",
+        "lat": 24.1481431,
+        "lon": 120.67622209999999,
+        "type": "convenience",
+        "provider": "google"
+      },
+      {
+        "name": "倢聖加水站（同美廉社）",
+        "lat": 24.150353499999998,
+        "lon": 120.6734164,
+        "type": "convenience",
+        "provider": "google"
+      },
+      {
+        "name": "全家便利商店 台中篤行店",
+        "lat": 24.150845699999998,
+        "lon": 120.6737783,
+        "type": "convenience",
+        "provider": "google"
+      },
+      {
+        "name": "7-ELEVEN 奕美門市",
+        "lat": 24.1510236,
+        "lon": 120.6756999,
+        "type": "convenience",
+        "provider": "google"
+      },
+      {
+        "name": "7-ELEVEN 光大國宅門市",
+        "lat": 24.1510236,
+        "lon": 120.6756999,
+        "type": "convenience",
+        "provider": "google"
+      },
+      {
+        "name": "全家便利商店 台中後龍店",
+        "lat": 24.147468,
+        "lon": 120.670123,
+        "type": "convenience",
+        "provider": "google"
+      },
+      {
+        "name": "7-ELEVEN 鑫中華門市",
+        "lat": 24.1454196,
+        "lon": 120.6767782,
+        "type": "convenience",
+        "provider": "google"
+      },
+      {
+        "name": "全家便利商店 台中師院店",
+        "lat": 24.1456821,
+        "lon": 120.67078099999999,
+        "type": "convenience",
+        "provider": "google"
+      },
+      {
+        "name": "全家便利商店 台中光大店",
+        "lat": 24.1504306,
+        "lon": 120.6773324,
+        "type": "convenience",
+        "provider": "google"
+      },
+      {
+        "name": "7-ELEVEN 日進門市",
+        "lat": 24.151678999999998,
+        "lon": 120.67248479999998,
+        "type": "convenience",
+        "provider": "google"
+      },
+      {
+        "name": "全家便利商店 台中鑫華店",
+        "lat": 24.1458574,
+        "lon": 120.6776926,
+        "type": "convenience",
+        "provider": "google"
+      }
+    ],
+    "restaurant": [
+      {
+        "name": "台中市",
+        "lat": 24.1477358,
+        "lon": 120.67364819999999,
+        "type": "restaurant",
+        "provider": "google"
+      },
+      {
+        "name": "Kami kami burger",
+        "lat": 24.1477358,
+        "lon": 120.67364819999999,
+        "type": "restaurant",
+        "provider": "google"
+      },
+      {
+        "name": "台中石頭燒烤",
+        "lat": 24.1477358,
+        "lon": 120.67364819999999,
+        "type": "restaurant",
+        "provider": "google"
+      },
+      {
+        "name": "大台中飲食店",
+        "lat": 24.1477358,
+        "lon": 120.67364819999999,
+        "type": "restaurant",
+        "provider": "google"
+      },
+      {
+        "name": "20Floor 景觀餐廳",
+        "lat": 24.148185299999998,
+        "lon": 120.6735865,
+        "type": "restaurant",
+        "provider": "google"
+      },
+      {
+        "name": "123麵店",
+        "lat": 24.1482392,
+        "lon": 120.6744732,
+        "type": "restaurant",
+        "provider": "google"
+      },
+      {
+        "name": "禾食燒深夜食堂🏮",
+        "lat": 24.148184399999998,
+        "lon": 120.6745493,
+        "type": "restaurant",
+        "provider": "google"
+      },
+      {
+        "name": "北方小館",
+        "lat": 24.148294099999998,
+        "lon": 120.6745348,
+        "type": "restaurant",
+        "provider": "google"
+      },
+      {
+        "name": "大員鮮魚湯",
+        "lat": 24.1483794,
+        "lon": 120.67449959999999,
+        "type": "restaurant",
+        "provider": "google"
+      },
+      {
+        "name": "宋家清燉鯰魚湯（湯品限量，售完為止）",
+        "lat": 24.1486213,
+        "lon": 120.6742576,
+        "type": "restaurant",
+        "provider": "google"
+      },
+      {
+        "name": "王仔仔鹹酥雞 五權店",
+        "lat": 24.1486658,
+        "lon": 120.67436730000001,
+        "type": "restaurant",
+        "provider": "google"
+      },
+      {
+        "name": "逢甲阿郎 - 五權店",
+        "lat": 24.1487028,
+        "lon": 120.6744093,
+        "type": "restaurant",
+        "provider": "google"
+      },
+      {
+        "name": "四季時光景觀咖啡",
+        "lat": 24.1483008,
+        "lon": 120.67317709999999,
+        "type": "restaurant",
+        "provider": "google"
+      },
+      {
+        "name": "Ash Shisha Super Lounge 灰燼餐酒館 《 香氛｜調酒 ｜餐酒 》",
+        "lat": 24.148293,
+        "lon": 120.6731685,
+        "type": "restaurant",
+        "provider": "google"
+      },
+      {
+        "name": "弘爺漢堡(絕配店)",
+        "lat": 24.1477604,
+        "lon": 120.67485619999998,
+        "type": "restaurant",
+        "provider": "google"
+      }
+    ],
+    "fast_food": [
+      {
+        "name": "肯德基 台中五權餐廳",
+        "lat": 24.1503041,
+        "lon": 120.67649619999999,
+        "type": "fast_food",
+        "provider": "google"
+      },
+      {
+        "name": "Padam Padam 1970美軍炸雞",
+        "lat": 24.1466712,
+        "lon": 120.6776258,
+        "type": "fast_food",
+        "provider": "google"
+      },
+      {
+        "name": "赤林煙燻鹽水雞中華夜市",
+        "lat": 24.145466199999998,
+        "lon": 120.6794093,
+        "type": "fast_food",
+        "provider": "google"
+      },
+      {
+        "name": "西西里義式餐酒館",
+        "lat": 24.1465545,
+        "lon": 120.6675018,
+        "type": "fast_food",
+        "provider": "google"
+      },
+      {
+        "name": "美帝脆皮雞排",
+        "lat": 24.141656299999998,
+        "lon": 120.6724905,
+        "type": "fast_food",
+        "provider": "google"
+      },
+      {
+        "name": "台中市北區太平路149號",
+        "lat": 24.1487473,
+        "lon": 120.6814941,
+        "type": "fast_food",
+        "provider": "google"
+      },
+      {
+        "name": "SUBWAY台中三民店",
+        "lat": 24.1481587,
+        "lon": 120.68320340000001,
+        "type": "fast_food",
+        "provider": "google"
+      },
+      {
+        "name": "SIX STAR 六星炸雞(勤美英才店) ft.卜蜂商店 |台中美食|必吃炸雞|炸物推薦",
+        "lat": 24.1523795,
+        "lon": 120.665817,
+        "type": "fast_food",
+        "provider": "google"
+      },
+      {
+        "name": "麥當勞-台中三民餐廳",
+        "lat": 24.147882499999998,
+        "lon": 120.6835335,
+        "type": "fast_food",
+        "provider": "google"
+      },
+      {
+        "name": "米米堡Mimi burger-一中店｜已搬遷訂餐、外送可致電逢甲店",
+        "lat": 24.1483709,
+        "lon": 120.68376260000001,
+        "type": "fast_food",
+        "provider": "google"
+      },
+      {
+        "name": "帝冠脆塔",
+        "lat": 24.1467104,
+        "lon": 120.68403419999999,
+        "type": "fast_food",
+        "provider": "google"
+      },
+      {
+        "name": "胖老爹美式炸雞 台中博館店 FATDADDY FRIED CHICKEN",
+        "lat": 24.156887899999997,
+        "lon": 120.67064370000001,
+        "type": "fast_food",
+        "provider": "google"
+      },
+      {
+        "name": "Potato Corner 台中勤美店",
+        "lat": 24.1515055,
+        "lon": 120.66406509999999,
+        "type": "fast_food",
+        "provider": "google"
+      },
+      {
+        "name": "漢堡王 台中一中店",
+        "lat": 24.150238299999998,
+        "lon": 120.68451049999999,
+        "type": "fast_food",
+        "provider": "google"
+      },
+      {
+        "name": "繼光香香雞-勤美誠品專櫃",
+        "lat": 24.1512064,
+        "lon": 120.6637949,
+        "type": "fast_food",
+        "provider": "google"
+      }
+    ],
+    "cafe": [
+      {
+        "name": "Dai trung",
+        "lat": 24.1477358,
+        "lon": 120.67364819999999,
+        "type": "cafe",
+        "provider": "google"
+      },
+      {
+        "name": "Adatacion",
+        "lat": 24.1493805,
+        "lon": 120.67527899999999,
+        "type": "cafe",
+        "provider": "google"
+      },
+      {
+        "name": "Wakey Wakey Cafe 西區花生拿鐵專門｜手作無麩質甜點｜能逛能喝的複合式咖啡選物空間",
+        "lat": 24.1481338,
+        "lon": 120.6708293,
+        "type": "cafe",
+        "provider": "google"
+      },
+      {
+        "name": "Desire Tarot 美甲美睫 占卜",
+        "lat": 24.145303,
+        "lon": 120.67243819999999,
+        "type": "cafe",
+        "provider": "google"
+      },
+      {
+        "name": "研磨咖啡",
+        "lat": 24.1465526,
+        "lon": 120.67704800000001,
+        "type": "cafe",
+        "provider": "google"
+      },
+      {
+        "name": "The Bird Coffee（無訂位）",
+        "lat": 24.1508328,
+        "lon": 120.67231129999999,
+        "type": "cafe",
+        "provider": "google"
+      },
+      {
+        "name": "蘭羽館歐式茶餐廳",
+        "lat": 24.1497125,
+        "lon": 120.67700609999999,
+        "type": "cafe",
+        "provider": "google"
+      },
+      {
+        "name": "真豆咖啡",
+        "lat": 24.1455935,
+        "lon": 120.6716093,
+        "type": "cafe",
+        "provider": "google"
+      },
+      {
+        "name": "阿發咖啡",
+        "lat": 24.149177899999998,
+        "lon": 120.6704951,
+        "type": "cafe",
+        "provider": "google"
+      },
+      {
+        "name": "Manni Cafe 很多咖啡（咖啡、鹹甜點、調酒、活動）",
+        "lat": 24.1467361,
+        "lon": 120.67756080000001,
+        "type": "cafe",
+        "provider": "google"
+      },
+      {
+        "name": "inn cafe 五權店",
+        "lat": 24.1504571,
+        "lon": 120.67673780000001,
+        "type": "cafe",
+        "provider": "google"
+      },
+      {
+        "name": "286 Coffee",
+        "lat": 24.1466408,
+        "lon": 120.67020529999999,
+        "type": "cafe",
+        "provider": "google"
+      },
+      {
+        "name": "中華路木瓜牛奶",
+        "lat": 24.1446537,
+        "lon": 120.67581859999999,
+        "type": "cafe",
+        "provider": "google"
+      },
+      {
+        "name": "Tamp Temper Taichung Coffee",
+        "lat": 24.146612899999997,
+        "lon": 120.67014379999999,
+        "type": "cafe",
+        "provider": "google"
+      },
+      {
+        "name": "Reborn Cafe 重生自家烘焙咖啡店",
+        "lat": 24.147482999999998,
+        "lon": 120.6698467,
+        "type": "cafe",
+        "provider": "google"
+      }
+    ],
+    "clothes": [
+      {
+        "name": "QKS兩性健康無人商店（情趣用品）_五權店",
+        "lat": 24.1478866,
+        "lon": 120.674239,
+        "type": "clothes",
+        "provider": "google"
+      },
+      {
+        "name": "赫拉二手婚紗禮服-台中店",
+        "lat": 24.147695,
+        "lon": 120.67411860000001,
+        "type": "clothes",
+        "provider": "google"
+      },
+      {
+        "name": "天使伴娘小禮服出租專賣店-台中店",
+        "lat": 24.147695,
+        "lon": 120.67411860000001,
+        "type": "clothes",
+        "provider": "google"
+      },
+      {
+        "name": "台中婚禮攝影/婚攝推薦",
+        "lat": 24.147693800000003,
+        "lon": 120.6741478,
+        "type": "clothes",
+        "provider": "google"
+      },
+      {
+        "name": "閣樓精品-台中店",
+        "lat": 24.148428199999998,
+        "lon": 120.6745927,
+        "type": "clothes",
+        "provider": "google"
+      },
+      {
+        "name": "九都洋服",
+        "lat": 24.148045,
+        "lon": 120.6748185,
+        "type": "clothes",
+        "provider": "google"
+      },
+      {
+        "name": "SUSY世喜有限公司",
+        "lat": 24.1483008,
+        "lon": 120.67317709999999,
+        "type": "clothes",
+        "provider": "google"
+      },
+      {
+        "name": "AAA摺衣旗艦店",
+        "lat": 24.1468247,
+        "lon": 120.6747974,
+        "type": "clothes",
+        "provider": "google"
+      },
+      {
+        "name": "KC婚紗禮服租借(預約制）",
+        "lat": 24.147965499999998,
+        "lon": 120.6724713,
+        "type": "clothes",
+        "provider": "google"
+      },
+      {
+        "name": "名人社學士服",
+        "lat": 24.1477738,
+        "lon": 120.67236620000001,
+        "type": "clothes",
+        "provider": "google"
+      },
+      {
+        "name": "皇家精品服飾(台中旗艦店)",
+        "lat": 24.149347799999997,
+        "lon": 120.6750714,
+        "type": "clothes",
+        "provider": "google"
+      },
+      {
+        "name": "小牧童（中國服、唐裝、海青）",
+        "lat": 24.146614,
+        "lon": 120.67502499999999,
+        "type": "clothes",
+        "provider": "google"
+      },
+      {
+        "name": "鑫豐國豐中國服飾店",
+        "lat": 24.146614,
+        "lon": 120.67502499999999,
+        "type": "clothes",
+        "provider": "google"
+      },
+      {
+        "name": "綿谷結婚式-台中店",
+        "lat": 24.1495351,
+        "lon": 120.6747534,
+        "type": "clothes",
+        "provider": "google"
+      }
+    ],
+    "pharmacy": [
+      {
+        "name": "壽春葯房",
+        "lat": 24.1481428,
+        "lon": 120.67474109999999,
+        "type": "pharmacy",
+        "provider": "google"
+      },
+      {
+        "name": "倫彰西藥房",
+        "lat": 24.1485688,
+        "lon": 120.67488220000001,
+        "type": "pharmacy",
+        "provider": "google"
+      },
+      {
+        "name": "中山福倫藥局",
+        "lat": 24.1467566,
+        "lon": 120.6727911,
+        "type": "pharmacy",
+        "provider": "google"
+      },
+      {
+        "name": "名國名藥總匯",
+        "lat": 24.1467156,
+        "lon": 120.67281919999999,
+        "type": "pharmacy",
+        "provider": "google"
+      },
+      {
+        "name": "美德中藥行",
+        "lat": 24.1480079,
+        "lon": 120.6758529,
+        "type": "pharmacy",
+        "provider": "google"
+      },
+      {
+        "name": "一誦藥局",
+        "lat": 24.1501944,
+        "lon": 120.67299129999999,
+        "type": "pharmacy",
+        "provider": "google"
+      },
+      {
+        "name": "大樹連鎖藥局-台中五權店",
+        "lat": 24.146177400000003,
+        "lon": 120.671673,
+        "type": "pharmacy",
+        "provider": "google"
+      },
+      {
+        "name": "國峰西藥行",
+        "lat": 24.1456099,
+        "lon": 120.6757545,
+        "type": "pharmacy",
+        "provider": "google"
+      },
+      {
+        "name": "長春中葯房",
+        "lat": 24.1474264,
+        "lon": 120.67715919999998,
+        "type": "pharmacy",
+        "provider": "google"
+      },
+      {
+        "name": "中港大藥局",
+        "lat": 24.149849999999997,
+        "lon": 120.6712632,
+        "type": "pharmacy",
+        "provider": "google"
+      },
+      {
+        "name": "拓撲藥品股份有限公司",
+        "lat": 24.1498682,
+        "lon": 120.67122819999999,
+        "type": "pharmacy",
+        "provider": "google"
+      },
+      {
+        "name": "蔡明芳藥局",
+        "lat": 24.1511517,
+        "lon": 120.6737306,
+        "type": "pharmacy",
+        "provider": "google"
+      },
+      {
+        "name": "老信昌蔘藥行",
+        "lat": 24.146008899999998,
+        "lon": 120.6770918,
+        "type": "pharmacy",
+        "provider": "google"
+      },
+      {
+        "name": "富田西藥房",
+        "lat": 24.1465684,
+        "lon": 120.67774650000001,
+        "type": "pharmacy",
+        "provider": "google"
+      },
+      {
+        "name": "新陽明診所",
+        "lat": 24.150714,
+        "lon": 120.676903,
+        "type": "pharmacy",
+        "provider": "google"
+      }
+    ],
+    "supermarket": [
+      {
+        "name": "美廉社 台中篤信店",
+        "lat": 24.1503539,
+        "lon": 120.67345100000001,
+        "type": "supermarket",
+        "provider": "google"
+      },
+      {
+        "name": "零食 駭 客｜你家的零食櫃",
+        "lat": 24.1517558,
+        "lon": 120.67466879999999,
+        "type": "supermarket",
+        "provider": "google"
+      },
+      {
+        "name": "全聯福利中心（台中民權店）",
+        "lat": 24.1477653,
+        "lon": 120.66962540000002,
+        "type": "supermarket",
+        "provider": "google"
+      },
+      {
+        "name": "美廉社 台中中華店",
+        "lat": 24.1477094,
+        "lon": 120.6795841,
+        "type": "supermarket",
+        "provider": "google"
+      },
+      {
+        "name": "全聯福利中心台中二中",
+        "lat": 24.1527523,
+        "lon": 120.67708999999999,
+        "type": "supermarket",
+        "provider": "google"
+      },
+      {
+        "name": "展興素食材料行",
+        "lat": 24.1526998,
+        "lon": 120.67855510000001,
+        "type": "supermarket",
+        "provider": "google"
+      },
+      {
+        "name": "壹鈞商行",
+        "lat": 24.1525054,
+        "lon": 120.67915060000001,
+        "type": "supermarket",
+        "provider": "google"
+      },
+      {
+        "name": "文章肉品台中店",
+        "lat": 24.1525957,
+        "lon": 120.67928409999999,
+        "type": "supermarket",
+        "provider": "google"
+      },
+      {
+        "name": "太子水果行",
+        "lat": 24.1421976,
+        "lon": 120.67778070000001,
+        "type": "supermarket",
+        "provider": "google"
+      },
+      {
+        "name": "全聯福利中心 台中博二店",
+        "lat": 24.152817,
+        "lon": 120.66880499999998,
+        "type": "supermarket",
+        "provider": "google"
+      },
+      {
+        "name": "東興玉米",
+        "lat": 24.152831799999998,
+        "lon": 120.6791786,
+        "type": "supermarket",
+        "provider": "google"
+      },
+      {
+        "name": "芭樂鳳社頭芭樂專賣店",
+        "lat": 24.1529085,
+        "lon": 120.67967999999998,
+        "type": "supermarket",
+        "provider": "google"
+      },
+      {
+        "name": "全聯福利中心 台中三民店",
+        "lat": 24.1436065,
+        "lon": 120.68100939999998,
+        "type": "supermarket",
+        "provider": "google"
+      },
+      {
+        "name": "美廉社 台中金山店",
+        "lat": 24.140796299999998,
+        "lon": 120.6707837,
+        "type": "supermarket",
+        "provider": "google"
+      },
+      {
+        "name": "長金魚行 | 台中西區27年 | 台灣野生烏魚子 | 一口烏魚子 | 澎湖野生海魚 | 鮭魚生魚片 | 日本和牛 | 出國伴手禮 | 商務送禮 | 全年供應",
+        "lat": 24.1399212,
+        "lon": 120.67301880000001,
+        "type": "supermarket",
+        "provider": "google"
+      }
+    ]
+  }
+}

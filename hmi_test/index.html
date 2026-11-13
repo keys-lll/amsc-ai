@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<title>大腦②語音測試用HMI</title>
+<style>
+  body { font-family: -apple-system, sans-serif; max-width: 640px; margin: 40px auto; padding: 0 16px; background: #111; color: #eee; }
+  h1 { font-size: 20px; }
+  #status-box { border: 2px solid #444; border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+  #status-box.urgent { border-color: #e63946; background: #3a1a1a; }
+  #status-box.normal { border-color: #e9c46a; background: #3a331a; }
+  .field { margin: 4px 0; font-size: 14px; }
+  .field b { color: #8ecae6; }
+  #state-badge { display: inline-block; padding: 4px 10px; border-radius: 12px; font-weight: bold; font-size: 13px; }
+  .state-idle { background: #333; }
+  .state-speaking { background: #2a9d8f; }
+  .state-listening { background: #e76f51; }
+  .state-sending { background: #457b9d; }
+  #log { border-top: 1px solid #333; margin-top: 16px; padding-top: 12px; }
+  #log div { margin: 6px 0; font-size: 14px; }
+  .log-agent { color: #8ecae6; }
+  .log-driver { color: #90be6d; }
+  #manual-input { width: 70%; padding: 6px; }
+  button { padding: 6px 12px; cursor: pointer; }
+</style>
+</head>
+<body>
+<h1>大腦②語音測試用HMI（暫代隊友還沒做好的App）</h1>
+<p>狀態：<span id="state-badge" class="state-idle">閒置中</span></p>
+
+<div id="status-box">
+  <div class="field"><b>priority</b>：<span id="f-priority">-</span></div>
+  <div class="field"><b>message</b>：<span id="f-message">-</span></div>
+  <div class="field"><b>source</b>：<span id="f-source">-</span></div>
+  <div class="field"><b>enhancing</b>：<span id="f-enhancing">-</span></div>
+  <div class="field"><b>weather</b>：<span id="f-weather">-</span></div>
+  <div class="field"><b>time_period</b>：<span id="f-time_period">-</span></div>
+  <div class="field"><b>reference</b>：<span id="f-reference">-</span></div>
+  <div class="field"><b>目前定位</b>：<span id="f-position">尚未取得（等待瀏覽器授權定位權限）</span></div>
+</div>
+
+<p>
+  <button id="btn-mic">🎤 手動觸發一次聆聽</button>
+  <input id="manual-input" type="text" placeholder="或直接打字模擬回答，按Enter送出">
+</p>
+
+<div id="log"></div>
+
+<script>
+// 2026-09-29改：原本寫死127.0.0.1（「這台機器自己」），從手機瀏覽器打開
+// 這個頁面時，127.0.0.1指的會是手機自己，連不到跑brain2的那台電腦。
+// 改成跟著「這個網頁本身是用什麼網址打開的」自動判斷——電腦自己開是
+// localhost/127.0.0.1沒問題，手機用區網IP打開這個測試頁時，
+// window.location.hostname會自動變成那個區網IP，brain2網址跟著換就好
+const BRAIN2_URL = "http://" + window.location.hostname + ":5001";
+const LANG = "zh-TW";
+
+let state = "idle"; // idle / speaking / listening / sending
+let lastPriority = "none";
+let recognizing = false;
+// 2026-09-29修正：原本只靠「priority剛變成urgent那一瞬間」觸發一次詢問，
+// 如果那次語音辨識剛好沒聽到（常有的事——瀏覽器語音辨識常常抓不到聲音），
+// lastPriority已經被設成urgent，之後同一段urgent期間就再也不會重新問，
+// 除非真的先恢復正常再重新變urgent。改成獨立追蹤「這段urgent還沒有成功
+// 問到回答」，問失敗（沒聽到/辨識錯誤）就保持這個旗標，下一次輪詢
+// （state回到idle時）會自動重試，不會因為錯過一次就整段episode都問不到
+let urgentNeedsAsk = false;
+
+// 2026-09-29新增：用瀏覽器的定位功能（navigator.geolocation）持續追蹤駕駛
+// 目前的真實位置，讓「附近有加油站嗎」這類問題能查到「駕駛現在真正在哪裡」
+// 附近的地點，不是永遠查寫死的雲科大座標。用watchPosition持續更新（不是
+// 只問一次），因為開車的話位置會一直改變；沒有定位權限/瀏覽器不支援的話
+// lat/lon就維持null，brain2那邊會自動退回預設座標，不會整個壞掉
+let currentPosition = { lat: null, lon: null };
+
+function startWatchingPosition() {
+  if (!navigator.geolocation) {
+    logLine("agent", "（這個瀏覽器不支援定位功能，地圖查詢會用預設地點）");
+    return;
+  }
+  navigator.geolocation.watchPosition(
+    (pos) => {
+      currentPosition.lat = pos.coords.latitude;
+      currentPosition.lon = pos.coords.longitude;
+      el.position.textContent = currentPosition.lat.toFixed(4) + ", " + currentPosition.lon.toFixed(4);
+    },
+    (err) => {
+      logLine("agent", "（無法取得您的位置：" + err.message + "，地圖查詢會用預設地點，請檢查瀏覽器的定位權限）");
+      el.position.textContent = "取得失敗（" + err.message + "），將使用預設地點";
+    },
+    { enableHighAccuracy: false, maximumAge: 30000, timeout: 10000 }
+  );
+}
+
+const el = {
+  badge: document.getElementById("state-badge"),
+  box: document.getElementById("status-box"),
+  priority: document.getElementById("f-priority"),
+  message: document.getElementById("f-message"),
+  source: document.getElementById("f-source"),
+  enhancing: document.getElementById("f-enhancing"),
+  weather: document.getElementById("f-weather"),
+  time_period: document.getElementById("f-time_period"),
+  reference: document.getElementById("f-reference"),
+  position: document.getElementById("f-position"),
+  log: document.getElementById("log"),
+  manualInput: document.getElementById("manual-input"),
+  micBtn: document.getElementById("btn-mic"),
+};
+
+function setState(s) {
+  state = s;
+  const labels = { idle: "閒置中", speaking: "念訊息中", listening: "聆聽中...", sending: "傳送中..." };
+  el.badge.textContent = labels[s];
+  el.badge.className = "state-" + s;
+}
+
+function logLine(who, text) {
+  const div = document.createElement("div");
+  div.className = who === "agent" ? "log-agent" : "log-driver";
+  div.textContent = (who === "agent" ? "🤖 系統：" : "🧑 你：") + text;
+  el.log.prepend(div);
+}
+
+function speak(text, onDone) {
+  setState("speaking");
+  // 2026-09-29新增：Chrome的speechSynthesis有個長期存在的已知bug——
+  // 分頁開很久之後，語音合成引擎可能整個卡住，onend/onerror永遠不會
+  // 觸發，導致畫面卡在「念訊息中」動彈不得，之後的對話流程全部停擺。
+  // 先呼叫cancel()清掉可能卡住的佇列（常見的解法），再加一個保險逾時：
+  // 用文字長度估一個念完所需的合理時間，逾時了不管有沒有真的觸發onend，
+  // 都強制當作念完、繼續往下走，不會整個卡死
+  window.speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = LANG;
+  let finished = false;
+  const finish = () => {
+    if (finished) return;
+    finished = true;
+    if (onDone) onDone();
+  };
+  utter.onend = finish;
+  utter.onerror = finish;
+  logLine("agent", text);
+  window.speechSynthesis.speak(utter);
+  // 中文一個字概抓0.4秒念完，加4秒固定緩衝，抓得寬鬆一點避免提早打斷
+  const timeoutMs = 4000 + text.length * 400;
+  setTimeout(finish, timeoutMs);
+}
+
+function listenOnce(onResult) {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) {
+    alert("這個瀏覽器不支援語音辨識，請用Google Chrome開這個頁面。");
+    setState("idle");
+    return;
+  }
+  setState("listening");
+  const recognition = new SpeechRecognition();
+  recognition.lang = LANG;
+  recognition.continuous = false;
+  recognition.interimResults = false;
+  recognizing = true;
+  // 用這個旗標記住「這次聆聽有沒有真的抓到結果」，onend 才知道
+  // 要不要自己把狀態重置回閒置——瀏覽器太久沒聽到聲音會自動停止聆聽，
+  // 但原本沒處理這個情況，導致畫面卡在「聆聽中」，其實瀏覽器早就沒在聽了
+  let handled = false;
+
+  recognition.onresult = (event) => {
+    handled = true;
+    const transcript = event.results[0][0].transcript;
+    logLine("driver", transcript);
+    onResult(transcript);
+  };
+  recognition.onerror = (event) => {
+    handled = true;
+    logLine("agent", "（沒聽清楚，錯誤：" + event.error + "，請按按鈕重試）");
+    recognizing = false;
+    setState("idle");
+  };
+  recognition.onend = () => {
+    recognizing = false;
+    // onresult／onerror 都沒觸發過，代表是靜音逾時之類的情況自己結束的，
+    // 不會有人再幫忙把狀態改回閒置，這裡自己補上，不然畫面會永遠卡住
+    if (!handled) {
+      logLine("agent", "（沒聽到聲音，聆聽自動結束，請按按鈕重試）");
+      setState("idle");
+    }
+  };
+  recognition.start();
+}
+
+// 2026-09-29新增：urgent自動觸發的詢問，真的聽到駕駛回答時要清掉
+// urgentNeedsAsk（不用再重試問了），再交給sendRespond照原本的對話流程走
+function handleUrgentReply(transcript) {
+  urgentNeedsAsk = false;
+  sendRespond(transcript);
+}
+
+async function sendRespond(replyText) {
+  setState("sending");
+  try {
+    // 2026-09-29新增：把目前用瀏覽器定位追蹤到的真實位置一起傳給brain2，
+    // 讓「附近有加油站嗎」這類問題能查到駕駛現在真正在哪裡附近的地點
+    const resp = await fetch(BRAIN2_URL + "/respond", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        reply: replyText,
+        lat: currentPosition.lat,
+        lon: currentPosition.lon,
+      }),
+    });
+    const body = await resp.json();
+    speak(body.message, () => {
+      if (body.conversation_over === false) {
+        listenOnce(sendRespond);
+      } else {
+        setState("idle");
+      }
+    });
+  } catch (err) {
+    logLine("agent", "（連不上大腦②，確認伺服器有沒有在跑：" + err + "）");
+    setState("idle");
+  }
+}
+
+// 手動觸發按鈕：不用等urgent事件，隨時可以直接測 /respond 對話
+el.micBtn.addEventListener("click", () => {
+  if (state !== "idle") return;
+  listenOnce(sendRespond);
+});
+
+el.manualInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && el.manualInput.value.trim()) {
+    const text = el.manualInput.value.trim();
+    el.manualInput.value = "";
+    logLine("driver", text);
+    sendRespond(text);
+  }
+});
+
+// 輪詢 /status，一偵測到新的urgent就自動念出來、開始聽
+async function pollStatus() {
+  try {
+    const resp = await fetch(BRAIN2_URL + "/status");
+    const body = await resp.json();
+
+    el.priority.textContent = body.priority;
+    el.message.textContent = body.message;
+    el.source.textContent = body.source;
+    el.enhancing.textContent = body.enhancing;
+    el.weather.textContent = body.weather || "(空)";
+    el.time_period.textContent = body.time_period || "(空)";
+    el.reference.textContent = body.reference || "(空)";
+    el.box.className = body.priority === "urgent" ? "urgent" : (body.priority === "normal" ? "normal" : "");
+
+    // 2026-09-24修正：原本是「訊息文字有變就觸發」，但真實攝影機連續狂送
+    // 偵測，同一個urgent警示期間文字一直在變（不同訊號類型的範本、背景加值
+    // 潤飾完文字又不一樣），導致不斷重複打斷正在進行的語音對話。
+    // 改成只看「priority 從非urgent變成urgent」這個轉折點觸發一次，
+    // 之後不管文字怎麼變，只要還是同一段urgent、對話還在進行，就不再插話。
+    // 2026-09-29新增：「還沒問到回答」用獨立旗標追蹤，不是只靠這個轉折點——
+    // 轉折點只負責「標記這段urgent需要問」，真正問到答案（見handleUrgentReply）
+    // 才清掉這個旗標；問失敗的話旗標留著，下一次輪詢state回到idle就會重試
+    const isUrgent = body.priority === "urgent";
+    if (isUrgent && lastPriority !== "urgent") {
+      urgentNeedsAsk = true;
+    }
+    if (!isUrgent) {
+      // 已經恢復正常，不用再為這段（已經結束的）urgent追問
+      urgentNeedsAsk = false;
+    }
+    lastPriority = body.priority;
+
+    if (state === "idle" && urgentNeedsAsk) {
+      // 2026-09-24修正：原本警示訊息念完就默默開始聽，沒有明確提示「現在輪到
+      // 你講話」。加一句明確的問句，讓駕駛清楚知道系統在等他回答，不是自己
+      // 亂猜什麼時候該講話
+      speak(body.message, () => {
+        speak("請問您還好嗎？需要休息的話請告訴我。", () => listenOnce(handleUrgentReply));
+      });
+    }
+  } catch (err) {
+    el.message.textContent = "（連不上大腦②：" + err + "）";
+  }
+}
+
+setInterval(pollStatus, 1000);
+pollStatus();
+startWatchingPosition();
+</script>
+</body>
+</html>

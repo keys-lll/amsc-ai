@@ -1,0 +1,77 @@
+{
+  "feature_columns": [
+    "left_ear_norm",
+    "right_ear_norm",
+    "mar_norm",
+    "pitch",
+    "yaw",
+    "roll",
+    "eye_available",
+    "mouth_available",
+    "pose_available"
+  ],
+  "classes": [
+    "normal",
+    "drowsiness",
+    "yawning",
+    "inattention"
+  ],
+  "window_frames": 90,
+  "stride_frames": 8,
+  "norm_mean": [
+    0.8960810261859047,
+    0.8673942638982595,
+    0.18222018129088802,
+    -0.47590707736498955,
+    0.8760584835240952,
+    -0.578323859090545,
+    0.0,
+    0.0,
+    0.0
+  ],
+  "norm_std": [
+    0.15773325721693565,
+    0.14080891584426053,
+    0.23488350548652442,
+    10.593325581494673,
+    2.987273636470247,
+    2.220551254284475,
+    1.0,
+    1.0,
+    1.0
+  ],
+  "trained_at": "2026-10-02T05:44:15",
+  "val_macro_f1": 0.6634154267784571,
+  "present_classes": [
+    "normal",
+    "drowsiness"
+  ],
+  "test_macro_f1_present": 0.3579581071714689,
+  "baseline_test_macro_f1_present": 0.37192851824274015,
+  "test_macro_f1": 0.3579581071714689,
+  "baseline_test_macro_f1": 0.2479523454951601,
+  "trustworthy_test_windows": 1687,
+  "trustworthy_balanced_accuracy": 0.441007042993798,
+  "baseline_trustworthy_balanced_accuracy": 0.4725638599810785,
+  "trustworthy_drowsy_recall": 0.707936507936508,
+  "baseline_trustworthy_drowsy_recall": 0.0,
+  "n_windows_train": 3676,
+  "n_windows_val": 2164,
+  "n_windows_test": 1687,
+  "people_train": [
+    "50",
+    "51",
+    "56",
+    "57"
+  ],
+  "people_val": [
+    "52",
+    "60"
+  ],
+  "people_test": [
+    "53",
+    "54"
+  ],
+  "epochs": 30,
+  "seed": 42
+}

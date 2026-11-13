@@ -1,0 +1,14 @@
+[
+  {"file": "drowsiness_P1043106_720.csv", "decision": "keep",
+   "reason": "低頭型微睡（head-down microsleep）：EAR 量測盲點，不是標籤錯；影像對齊 0 位移相似度 0.997、尖峰在 0（標籤與影片對齊）。留在官方 holdout 評估。",
+   "who": "控制者（依獨立審查證據）", "date": "2026-10-03"},
+  {"file": "54_10.csv", "decision": "exclude",
+   "reason": "可用率 eye/mouth 僅 0.05；UTA 整段標籤、本機沒有原影片可目視確認，且 UTA 不是本次主要訓練來源。",
+   "who": "控制者（依獨立審查證據）", "date": "2026-10-03"},
+  {"file": "56_10.csv", "decision": "exclude",
+   "reason": "可用率 eye/mouth 僅 0.36；同上，UTA 本機沒有原影片可目視確認。",
+   "who": "控制者（依獨立審查證據）", "date": "2026-10-03"},
+  {"file": "drowsiness_P1042757_720.csv", "decision": "keep",
+   "reason": "eye_available 僅 0.18，但視窗層級的可信濾除（window_is_trustworthy）會濾掉不可用的視窗，不必整支丟。",
+   "who": "控制者（依獨立審查證據）", "date": "2026-10-03"}
+]

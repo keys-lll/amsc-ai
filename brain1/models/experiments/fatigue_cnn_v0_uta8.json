@@ -1,0 +1,66 @@
+{
+  "feature_columns": [
+    "left_ear_norm",
+    "right_ear_norm",
+    "mar_norm",
+    "pitch",
+    "yaw",
+    "roll",
+    "eye_available",
+    "mouth_available",
+    "pose_available"
+  ],
+  "classes": [
+    "normal",
+    "drowsiness",
+    "yawning",
+    "inattention"
+  ],
+  "window_frames": 90,
+  "stride_frames": 8,
+  "norm_mean": [
+    0.8110145409907316,
+    0.7863622516215066,
+    1.4970111730177078,
+    -0.9156671180845999,
+    0.7595106872259404,
+    -0.6276050290443546,
+    0.0,
+    0.0,
+    0.0
+  ],
+  "norm_std": [
+    0.29224423728429333,
+    0.276724009654554,
+    1.2827056320015053,
+    10.069461922563606,
+    2.952852465326131,
+    2.1012522902763764,
+    1.0,
+    1.0,
+    1.0
+  ],
+  "trained_at": "2026-10-02T05:10:23",
+  "val_macro_f1": 0.7018794906837341,
+  "test_macro_f1": 0.3477506241190157,
+  "baseline_test_macro_f1": 0.3366912468777793,
+  "n_windows_train": 4352,
+  "n_windows_val": 2176,
+  "n_windows_test": 2176,
+  "people_train": [
+    "50",
+    "51",
+    "56",
+    "57"
+  ],
+  "people_val": [
+    "52",
+    "60"
+  ],
+  "people_test": [
+    "53",
+    "54"
+  ],
+  "epochs": 30,
+  "seed": 42
+}

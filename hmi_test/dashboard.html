@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>判斷端儀表板（開發用）</title>
+<!--
+  2026-10-02新增：瀏覽器版「車機介面替身」。
+  用途：車機介面（Android）還沒編譯前，用這一頁看判斷端 /status 的所有新欄位、
+        送 /respond 測意圖分類、送 /location。直接用瀏覽器開這個檔案即可（file://），
+        判斷端已加 CORS 標頭放行跨來源呼叫。
+  為什麼不做成 React／框架：只是開發工具，純 HTML 一個檔案最容易帶到桌機、不用安裝。
+-->
+<style>
+  :root { --bg:#111820; --card:#1b242e; --ink:#e8eef4; --muted:#9fb0bf; --line:#2c3842;
+          --urgent:#e53935; --normal:#f9a825; --none:#43a047; --off:#546e7a; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,"PingFang TC","Noto Sans TC",sans-serif; }
+  .wrap { max-width:960px; margin:0 auto; padding:16px; display:grid; gap:14px; grid-template-columns:1fr 1fr; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; }
+  .card h2 { margin:0 0 8px; font-size:.9rem; color:var(--muted); letter-spacing:.08em; }
+  .full { grid-column:1 / -1; }
+  /* 狀態燈：priority 直接決定整張卡的顏色，跟車機介面的規則一樣（urgent 紅／normal 黃／none 綠） */
+  #prio { font-size:2rem; font-weight:700; padding:18px; border-radius:10px; text-align:center; background:var(--off); }
+  #prio.urgent { background:var(--urgent); } #prio.normal { background:var(--normal); color:#111; } #prio.none { background:var(--none); }
+  #msg { font-size:1.15rem; margin:10px 0 4px; min-height:1.5em; }
+  .meta { color:var(--muted); font-size:.85rem; }
+  .meta b { color:var(--ink); }
+  /* 疲勞指數儀表：一條橫向量尺，0 綠 → 100 紅 */
+  .gauge { height:18px; border-radius:9px; background:linear-gradient(90deg,#43a047,#f9a825,#e53935); position:relative; margin-top:8px; }
+  .gauge .needle { position:absolute; top:-6px; width:4px; height:30px; background:#fff; border-radius:2px; left:0; transition:left .3s; }
+  .big { font-size:2.2rem; font-weight:700; font-variant-numeric:tabular-nums; }
+  /* 六顆連線燈 */
+  .lights { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .light { display:flex; align-items:center; gap:8px; font-size:.9rem; }
+  .dot { width:14px; height:14px; border-radius:50%; background:var(--off); flex:0 0 14px; }
+  .dot.ok { background:var(--none); } .dot.warn { background:var(--normal); } .dot.bad { background:var(--urgent); }
+  input, button, textarea { font:inherit; }
+  input[type=text] { width:100%; box-sizing:border-box; padding:10px; border-radius:8px; border:1px solid var(--line); background:#0e141a; color:var(--ink); }
+  button { padding:10px 14px; border-radius:8px; border:0; background:#2962ff; color:#fff; cursor:pointer; margin-top:8px; }
+  button.alt { background:#37474f; }
+  pre { background:#0e141a; border:1px solid var(--line); border-radius:8px; padding:10px; font-size:.8rem; overflow:auto; max-height:220px; margin:8px 0 0; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  label { font-size:.85rem; color:var(--muted); }
+  @media (max-width:700px){ .wrap { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="card full">
+    <div class="row">
+      <label>判斷端網址</label>
+      <input id="base" type="text" value="http://127.0.0.1:5001" style="max-width:320px">
+      <button class="alt" id="toggle">暫停輪詢</button>
+      <span class="meta" id="tick">尚未連線</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>警示狀態（每 1 秒 GET /status）</h2>
+    <div id="prio">—</div>
+    <div id="msg"></div>
+    <div class="meta">來源 <b id="source">—</b> ・ 訊號 <b id="signal">—</b> ・ 事件編號 <b id="episode">—</b> ・ 背景潤飾中 <b id="enh">—</b></div>
+    <div class="meta">準則：<span id="ref"></span></div>
+    <div class="meta">天氣 <b id="weather">—</b> ・ 時段 <b id="period">—</b></div>
+  </div>
+
+  <div class="card">
+    <h2>疲勞指數（視覺端模型 → /detect → 原樣轉傳）</h2>
+    <div class="big"><span id="fi">0</span><span class="meta"> / 100</span></div>
+    <div class="gauge"><div class="needle" id="needle"></div></div>
+    <div class="meta" style="margin-top:8px">模型信心 <b id="conf">0</b>（規則決定警示，模型只畫這支指針）</div>
+  </div>
+
+  <div class="card full">
+    <h2>連線面板（跟車機介面六燈同規則）</h2>
+    <div class="lights">
+      <div class="light"><span class="dot" id="l_brain2"></span>判斷端 <span class="meta" id="t_brain2"></span></div>
+      <div class="light"><span class="dot" id="l_brain1"></span>視覺端新鮮度 <span class="meta" id="t_brain1"></span></div>
+      <div class="light"><span class="dot" id="l_cloud"></span>雲端 AI <span class="meta" id="t_cloud"></span></div>
+      <div class="light"><span class="dot" id="l_local"></span>本地 AI（Ollama）</div>
+      <div class="light"><span class="dot ok"></span>GPS <span class="meta">（此頁用固定座標）</span></div>
+      <div class="light"><span class="dot" id="l_net"></span>網路 <span class="meta">（以雲端燈推定）</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>駕駛回話 → POST /respond（測意圖分類）</h2>
+    <input id="reply" type="text" placeholder="例如：還好啦，就是有點想睡" value="">
+    <div class="row"><button id="send">送出</button><button class="alt" id="speak">用瀏覽器語音輸入</button></div>
+    <div class="meta" style="margin-top:8px">意圖 <b id="intent">—</b> ・ 信心 <b id="iconf">—</b> ・ 來源 <b id="isrc">—</b> ・ 糾錯後 <b id="inorm">—</b> ・ 對話結束 <b id="over">—</b></div>
+    <div id="rmsg" style="margin-top:6px"></div>
+  </div>
+
+  <div class="card">
+    <h2>位置 → POST /location（每 10 秒）</h2>
+    <div class="row">
+      <label>緯度</label><input id="lat" type="text" value="24.148" style="max-width:120px">
+      <label>經度</label><input id="lon" type="text" value="120.674" style="max-width:120px">
+      <button class="alt" id="sendloc">現在送一次</button>
+    </div>
+    <div class="meta" id="locmsg" style="margin-top:8px">尚未送出</div>
+  </div>
+
+  <div class="card full">
+    <h2>原始 /status JSON（給你對照欄位用）</h2>
+    <pre id="raw">{}</pre>
+  </div>
+</div>
+
+<script>
+  // ---- 小工具 ----
+  const $ = (id) => document.getElementById(id);
+  const base = () => $('base').value.replace(/\/$/, '');
+  let polling = true;
+
+  // ---- 每 1 秒輪詢 /status：跟車機介面一樣，用「主動問」而不是推播 ----
+  async function poll() {
+    if (!polling) return;
+    try {
+      const r = await fetch(base() + '/status', { cache: 'no-store' });
+      const s = await r.json();
+      render(s);
+      setLight('l_brain2', 'ok'); $('t_brain2').textContent = '';
+      $('tick').textContent = '最後更新 ' + new Date().toLocaleTimeString();
+    } catch (e) {
+      // 連不上判斷端：只亮紅燈，不讓頁面壞掉（車機介面也是這樣處理）
+      setLight('l_brain2', 'bad'); $('t_brain2').textContent = '連不上';
+    }
+  }
+  setInterval(poll, 1000); poll();
+
+  function setLight(id, cls) { const d = $(id); d.className = 'dot ' + (cls || ''); }
+
+  function render(s) {
+    const p = (s.priority || 'none');
+    $('prio').className = p; $('prio').textContent = { urgent: 'URGENT 紅', normal: 'NORMAL 黃', none: 'NONE 綠' }[p] || p;
+    $('msg').textContent = s.message || '';
+    $('source').textContent = s.source || '—';
+    $('signal').textContent = s.signal_type || '（無）';
+    $('episode').textContent = s.episode_id ?? '—';
+    $('enh').textContent = s.enhancing ? '是' : '否';
+    $('ref').textContent = s.reference || '';
+    $('weather').textContent = s.weather || '（離線）';
+    $('period').textContent = s.time_period || '—';
+    // 疲勞指數：指針位置＝百分比
+    const fi = Number(s.fatigue_index || 0);
+    $('fi').textContent = fi; $('needle').style.left = 'calc(' + Math.max(0, Math.min(100, fi)) + '% - 2px)';
+    $('conf').textContent = (Number(s.confidence || 0)).toFixed(2);
+    // 視覺端新鮮度：> 5 秒黃、> 15 秒紅（設計文件 §4.1 的看門狗規則）
+    const seen = s.brain1_last_seen_sec;
+    if (seen === null || seen === undefined) { setLight('l_brain1', 'bad'); $('t_brain1').textContent = '從未回報'; }
+    else { setLight('l_brain1', seen > 15 ? 'bad' : seen > 5 ? 'warn' : 'ok'); $('t_brain1').textContent = seen.toFixed(1) + ' 秒前'; }
+    setLight('l_cloud', s.cloud_available ? 'ok' : 'bad'); $('t_cloud').textContent = s.last_cloud_check_at ? '探測 ' + s.last_cloud_check_at.slice(11, 19) : '';
+    setLight('l_local', s.local_llm_available ? 'ok' : 'bad');
+    setLight('l_net', s.cloud_available ? 'ok' : 'warn');
+    $('raw').textContent = JSON.stringify(s, null, 2);
+  }
+
+  $('toggle').onclick = () => { polling = !polling; $('toggle').textContent = polling ? '暫停輪詢' : '恢復輪詢'; };
+
+  // ---- /respond：把駕駛那句話送進去，看意圖分類器判什麼 ----
+  async function sendReply(text) {
+    if (!text) return;
+    $('rmsg').textContent = '送出中…';
+    try {
+      const r = await fetch(base() + '/respond', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reply: text, lat: Number($('lat').value), lon: Number($('lon').value) }) });
+      const j = await r.json();
+      $('intent').textContent = j.intent ?? '—';
+      $('iconf').textContent = j.intent_confidence !== undefined ? Number(j.intent_confidence).toFixed(2) : '—';
+      $('isrc').textContent = j.intent_source ?? '—';
+      $('inorm').textContent = j.intent_normalized ?? '（無）';
+      $('over').textContent = j.conversation_over ? '是' : '否（會再問）';
+      $('rmsg').textContent = (j.alert_sound ? '🔔 ' : '') + (j.message || '');
+      // 用瀏覽器的語音合成唸出來，模擬車機介面的 TTS（不是必要功能）
+      if (window.speechSynthesis && j.message) { const u = new SpeechSynthesisUtterance(j.message); u.lang = 'zh-TW'; speechSynthesis.cancel(); speechSynthesis.speak(u); }
+    } catch (e) { $('rmsg').textContent = '失敗：' + e; }
+  }
+  $('send').onclick = () => sendReply($('reply').value.trim());
+  $('reply').addEventListener('keydown', (e) => { if (e.key === 'Enter') sendReply($('reply').value.trim()); });
+
+  // 瀏覽器語音辨識（Chrome 有；拿來模擬平板的 STT，順便看錯字長什麼樣）
+  $('speak').onclick = () => {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { $('rmsg').textContent = '這個瀏覽器沒有語音辨識，請用 Chrome'; return; }
+    const rec = new SR(); rec.lang = 'zh-TW'; rec.interimResults = false;
+    $('rmsg').textContent = '聆聽中…';
+    rec.onresult = (ev) => { const t = ev.results[0][0].transcript; $('reply').value = t; sendReply(t); };
+    rec.onerror = (ev) => { $('rmsg').textContent = '辨識失敗：' + ev.error; };
+    rec.start();
+  };
+
+  // ---- /location：每 10 秒送固定座標（真平板是 GPS）----
+  async function sendLoc() {
+    try {
+      const r = await fetch(base() + '/location', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ lat: Number($('lat').value), lon: Number($('lon').value) }) });
+      $('locmsg').textContent = (r.ok ? '已送出 ' : '失敗 ' + r.status + ' ') + new Date().toLocaleTimeString();
+    } catch (e) { $('locmsg').textContent = '失敗：' + e; }
+  }
+  $('sendloc').onclick = sendLoc; setInterval(sendLoc, 10000); sendLoc();
+</script>
+</body>
+</html>

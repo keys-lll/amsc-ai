@@ -1,0 +1,540 @@
+{
+ "type": "stats_lr",
+ "feature_names": [
+  "perclos",
+  "closure_per_min",
+  "mean_closure_s",
+  "max_closure_s",
+  "ear_mean",
+  "ear_std",
+  "mar_open_frac",
+  "pitch_std",
+  "yaw_std",
+  "roll_std"
+ ],
+ "feature_columns": [
+  "left_ear_norm",
+  "right_ear_norm",
+  "mar_norm",
+  "pitch",
+  "yaw",
+  "roll",
+  "eye_available",
+  "mouth_available",
+  "pose_available"
+ ],
+ "classes": [
+  "normal",
+  "drowsiness",
+  "yawning",
+  "inattention"
+ ],
+ "window_frames": 90,
+ "stride_frames": 8,
+ "fps": 30,
+ "scaler_mean": [
+  0.2304302733998768,
+  32.65699481865285,
+  0.3538524474326314,
+  0.4686891191709906,
+  0.8595433023781537,
+  0.1764219837964732,
+  0.15142859355968763,
+  3.2959684398516993,
+  4.416290534371426,
+  3.0041782839967506
+ ],
+ "scaler_scale": [
+  0.24138072710694872,
+  26.836049246402666,
+  0.47531937985105205,
+  0.5760828931532056,
+  0.2376873866029811,
+  0.11966739014791275,
+  0.2852649588119707,
+  2.7098539140953037,
+  4.133818676607489,
+  5.930013857306263
+ ],
+ "coef": [
+  [
+   -0.2953065141683537,
+   0.36822314925497884,
+   0.4946880820085573,
+   -0.8800006882408218,
+   0.23535997049531246,
+   -0.7087682046031802,
+   0.1252608655060262,
+   -0.3241223128631419,
+   0.20348362354634253,
+   -0.1461853508815713
+  ],
+  [
+   -0.013632322919277991,
+   -0.3192302839287612,
+   -0.26152904085607176,
+   0.6944628473108205,
+   -0.6801318098549256,
+   0.7928146231038359,
+   -1.4738656119995264,
+   0.6753359812938293,
+   -0.8974228918877929,
+   0.13404784557491597
+  ],
+  [
+   -0.6248902295980421,
+   0.5059982279178605,
+   0.4141870272129576,
+   0.34038763928556204,
+   0.1892624923001331,
+   -0.3186450050597514,
+   1.593155642511045,
+   -0.10023910662955526,
+   -0.5360186475427402,
+   -0.05326169836905034
+  ],
+  [
+   0.9338290666857171,
+   -0.5549910932440846,
+   -0.6473460683654283,
+   -0.15484979835555304,
+   0.25550934705947814,
+   0.23459858655909527,
+   -0.24455089601767413,
+   -0.25097456180112443,
+   1.2299579158841265,
+   0.06539920367570129
+  ]
+ ],
+ "intercept": [
+  0.8415548636203343,
+  -1.1934408038669553,
+  0.09012989215340597,
+  0.2617560480934159
+ ],
+ "trained_at": "2026-10-03T21:16:02",
+ "cv": {
+  "lr": {
+   "all": {
+    "balanced_acc": 0.6998950883215341,
+    "macro_f1": 0.6225540188779759,
+    "confusion": [
+     [
+      8032,
+      962,
+      1434,
+      1881
+     ],
+     [
+      145,
+      2593,
+      69,
+      231
+     ],
+     [
+      414,
+      109,
+      1861,
+      106
+     ],
+     [
+      387,
+      219,
+      58,
+      799
+     ]
+    ],
+    "n_windows": 19300,
+    "class_counts": {
+     "0": 12309,
+     "1": 3038,
+     "2": 2490,
+     "3": 1463
+    }
+   },
+   "by_dataset": {
+    "dmd": {
+     "balanced_acc": 0.7411802821262654,
+     "macro_f1": 0.7418122489188201,
+     "confusion": [
+      [
+       4108,
+       694,
+       287,
+       650
+      ],
+      [
+       42,
+       1666,
+       58,
+       82
+      ],
+      [
+       339,
+       102,
+       799,
+       78
+      ],
+      [
+       0,
+       0,
+       0,
+       0
+      ]
+     ],
+     "n_windows": 8905,
+     "class_counts": {
+      "0": 5739,
+      "1": 1848,
+      "2": 1318
+     }
+    },
+    "dmd_distraction": {
+     "balanced_acc": 0.562141599558833,
+     "macro_f1": 0.6065987966752571,
+     "confusion": [
+      [
+       2693,
+       102,
+       1035,
+       828
+      ],
+      [
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       387,
+       219,
+       58,
+       799
+      ]
+     ],
+     "n_windows": 6121,
+     "class_counts": {
+      "0": 4658,
+      "3": 1463
+     }
+    },
+    "nitymed_fl3d": {
+     "balanced_acc": 0.7763211310771329,
+     "macro_f1": 0.8173651599519861,
+     "confusion": [
+      [
+       1231,
+       166,
+       112,
+       403
+      ],
+      [
+       103,
+       927,
+       11,
+       149
+      ],
+      [
+       75,
+       7,
+       1062,
+       28
+      ],
+      [
+       0,
+       0,
+       0,
+       0
+      ]
+     ],
+     "n_windows": 4274,
+     "class_counts": {
+      "0": 1912,
+      "1": 1190,
+      "2": 1172
+     }
+    }
+   }
+  },
+  "gbt": {
+   "all": {
+    "balanced_acc": 0.6769548292912579,
+    "macro_f1": 0.6099581580062958,
+    "confusion": [
+     [
+      8225,
+      679,
+      1875,
+      1530
+     ],
+     [
+      226,
+      2512,
+      97,
+      203
+     ],
+     [
+      320,
+      81,
+      2036,
+      53
+     ],
+     [
+      463,
+      348,
+      74,
+      578
+     ]
+    ],
+    "n_windows": 19300,
+    "class_counts": {
+     "0": 12309,
+     "1": 3038,
+     "2": 2490,
+     "3": 1463
+    }
+   },
+   "by_dataset": {
+    "dmd": {
+     "balanced_acc": 0.7737988699918971,
+     "macro_f1": 0.7711185728101292,
+     "confusion": [
+      [
+       4349,
+       465,
+       395,
+       530
+      ],
+      [
+       93,
+       1615,
+       62,
+       78
+      ],
+      [
+       297,
+       80,
+       909,
+       32
+      ],
+      [
+       0,
+       0,
+       0,
+       0
+      ]
+     ],
+     "n_windows": 8905,
+     "class_counts": {
+      "0": 5739,
+      "1": 1848,
+      "2": 1318
+     }
+    },
+    "dmd_distraction": {
+     "balanced_acc": 0.48425033758133573,
+     "macro_f1": 0.5581376978795938,
+     "confusion": [
+      [
+       2671,
+       93,
+       1251,
+       643
+      ],
+      [
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       463,
+       348,
+       74,
+       578
+      ]
+     ],
+     "n_windows": 6121,
+     "class_counts": {
+      "0": 4658,
+      "3": 1463
+     }
+    },
+    "nitymed_fl3d": {
+     "balanced_acc": 0.7818719112303981,
+     "macro_f1": 0.8092992910597941,
+     "confusion": [
+      [
+       1205,
+       121,
+       229,
+       357
+      ],
+      [
+       133,
+       897,
+       35,
+       125
+      ],
+      [
+       23,
+       1,
+       1127,
+       21
+      ],
+      [
+       0,
+       0,
+       0,
+       0
+      ]
+     ],
+     "n_windows": 4274,
+     "class_counts": {
+      "0": 1912,
+      "1": 1190,
+      "2": 1172
+     }
+    }
+   }
+  }
+ },
+ "people": [
+  "dmd-subject:gA-1",
+  "dmd-subject:gA-5",
+  "dmd-subject:gB-10",
+  "dmd-subject:gB-6",
+  "dmd-subject:gB-7",
+  "dmd-subject:gB-9",
+  "dmd-subject:gC-13",
+  "dmd-subject:gC-14",
+  "dmd-subject:gE-29",
+  "dmd-subject:gF-23",
+  "dmd-subject:gZ-33",
+  "dmd-subject:gZ-36",
+  "dmd-subject:gZ-37",
+  "nitymed_fl3d:P1042751_720",
+  "nitymed_fl3d:P1042756_720",
+  "nitymed_fl3d:P1042757_720",
+  "nitymed_fl3d:P1042762_720",
+  "nitymed_fl3d:P1042767_720",
+  "nitymed_fl3d:P1042772_720",
+  "nitymed_fl3d:P1042777_720",
+  "nitymed_fl3d:P1042780_720",
+  "nitymed_fl3d:P1042787_720",
+  "nitymed_fl3d:P1042793_720",
+  "nitymed_fl3d:P1042797_720",
+  "nitymed_fl3d:P1043066_720",
+  "nitymed_fl3d:P1043067_720",
+  "nitymed_fl3d:P1043075_720",
+  "nitymed_fl3d:P1043076_720",
+  "nitymed_fl3d:P1043078_720",
+  "nitymed_fl3d:P1043079_720",
+  "nitymed_fl3d:P1043080_720",
+  "nitymed_fl3d:P1043081_720",
+  "nitymed_fl3d:P1043086_720",
+  "nitymed_fl3d:P1043087_720",
+  "nitymed_fl3d:P1043089_720",
+  "nitymed_fl3d:P1043106_720",
+  "nitymed_fl3d:P1043116_720",
+  "nitymed_fl3d:P1043117_720",
+  "nitymed_fl3d:P1043118_720",
+  "nitymed_fl3d:P1043119_720",
+  "nitymed_fl3d:P1043120_720",
+  "nitymed_fl3d:P1043121_720",
+  "nitymed_fl3d:P1043123_720",
+  "nitymed_fl3d:P1043124_720",
+  "nitymed_fl3d:P1043125_720",
+  "nitymed_fl3d:P1043126_720",
+  "nitymed_fl3d:P1043127_720",
+  "nitymed_fl3d:P1043128_720",
+  "nitymed_fl3d:P1043130_720",
+  "nitymed_fl3d:P1043131_720",
+  "nitymed_fl3d:P1043132_720",
+  "nitymed_fl3d:P1043133_720",
+  "nitymed_fl3d:P1043134_720",
+  "nitymed_fl3d:P1043135_720"
+ ],
+ "data": {
+  "sources": [
+   "nitymed_fl3d",
+   "dmd",
+   "dmd_distraction"
+  ],
+  "missing_sources": [],
+  "windows": {
+   "dmd": 8905,
+   "dmd_distraction": 6121,
+   "nitymed_fl3d": 4274
+  },
+  "files": 69,
+  "skipped": 10,
+  "sample_weights": {
+   "dmd": {
+    "n_windows": 8905,
+    "mean_window_weight": 0.7340486201980604,
+    "total_weight": 6536.702962863727,
+    "share": 0.33868927268723975
+   },
+   "dmd_distraction": {
+    "n_windows": 6121,
+    "mean_window_weight": 1.1070288693651573,
+    "total_weight": 6776.123709384128,
+    "share": 0.3510944927142035
+   },
+   "nitymed_fl3d": {
+    "n_windows": 4274,
+    "mean_window_weight": 1.4008360617108429,
+    "total_weight": 5987.1733277521425,
+    "share": 0.31021623459855663
+   }
+  }
+ },
+ "meta": {
+  "validation_sha256": "8a7484aace2f8c1bedc85e2634893b708a96efe1a17c0a67aac49a514e225c2a",
+  "validation_skipped": false,
+  "adjudication_sha256": "eaed891191ce2c5c7697928dff14860f567b61e6aa55ff953920ce5d80eb0379",
+  "reference_mode": "awake2s",
+  "sources": [
+   "nitymed_fl3d",
+   "dmd",
+   "dmd_distraction"
+  ],
+  "excluded_csv": [
+   {
+    "file": "/Users/garylin/Downloads/amsc-hackathon-cabin-ai/brain1/ml/data/features_dmd_distraction/gA-1/normal_gA_1_s3_20190314T143108.csv",
+    "reason": "驗證結構性 FAIL（驗證排除）— labels: distraction 標註檔沒有 gaze_on_road/not_looking_road 標註：loader 會整支跳過（不能默默標成 normal）"
+   },
+   {
+    "file": "/Users/garylin/Downloads/amsc-hackathon-cabin-ai/brain1/ml/data/features_dmd_distraction/gB-10/normal_gB_10_s3_20190312T104046.csv",
+    "reason": "驗證結構性 FAIL（驗證排除）— source_identity: CSV 與影片重算不符：5 個樣本列 [219, 538, 1186, 1568, 1872]，在最合的位移 d=5 上 EAR／MAR 最大差 0.001163 > 0.001（CSV 不是從這支影片抽的，或抽取後被改過）"
+   }
+  ],
+  "git_head": "c8c7379d39e25a10fad84949d1458f89a96745f3",
+  "excluded_no_awake_segment": [
+   "/Users/garylin/Downloads/amsc-hackathon-cabin-ai/brain1/ml/data/features_nitymed/n_P1043068_720/drowsiness_P1043068_720.csv",
+   "/Users/garylin/Downloads/amsc-hackathon-cabin-ai/brain1/ml/data/features_nitymed/n_P1043115_720/drowsiness_P1043115_720.csv",
+   "/Users/garylin/Downloads/amsc-hackathon-cabin-ai/brain1/ml/data/features_nitymed/n_P1043122_720/drowsiness_P1043122_720.csv",
+   "/Users/garylin/Downloads/amsc-hackathon-cabin-ai/brain1/ml/data/features_dmd_distraction/gB-10/normal_gB_10_s2_20190311T151521.csv",
+   "/Users/garylin/Downloads/amsc-hackathon-cabin-ai/brain1/ml/data/features_dmd_distraction/gB-10/normal_gB_10_s3_20190313T142240.csv",
+   "/Users/garylin/Downloads/amsc-hackathon-cabin-ai/brain1/ml/data/features_dmd_distraction/gB-7/normal_gB_7_s2_20190311T141225.csv",
+   "/Users/garylin/Downloads/amsc-hackathon-cabin-ai/brain1/ml/data/features_dmd_distraction/gB-9/normal_gB_9_s1_20190307T163624.csv",
+   "/Users/garylin/Downloads/amsc-hackathon-cabin-ai/brain1/ml/data/features_dmd_distraction/gB-9/normal_gB_9_s2_20190307T162120.csv"
+  ],
+  "git_dirty": false,
+  "code_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "training_files_sha256": "1b2f61b85886e2f56d7c9536bce0d7cb4782a3032bcd275fb1b6b4893973afcf"
+ }
+}

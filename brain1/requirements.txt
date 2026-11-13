@@ -1,0 +1,25 @@
+# Driver Monitoring System — Python dependencies
+# Install with:  pip install -r requirements.txt
+
+# Core computer vision
+opencv-python>=4.9.0
+mediapipe==0.10.30
+# 2026-10-02合併（0924加強版）：隊友加的 pyrealsense2 改成選用，因為 Mac 多半裝不起來，程式有 try/except 保護
+# pyrealsense2>=2.56.5   # 選用：有 Intel RealSense 相機才裝；Mac 上多半裝不起來
+
+# Numerical computing
+numpy>=1.26.0
+
+# Audio alerts (optional — alerts fall back gracefully if absent)
+pygame-ce>=2.4.0
+
+# Testing
+pytest>=8.1.0
+
+# Fatigue classifier (2026-10-02)
+torch==2.14.1
+scikit-learn==1.9.1
+
+# Development / linting (optional)
+# ruff>=0.4.0
+# mypy>=1.9.0

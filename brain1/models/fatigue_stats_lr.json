@@ -1,0 +1,445 @@
+{
+ "type": "stats_lr",
+ "feature_names": [
+  "perclos",
+  "closure_per_min",
+  "mean_closure_s",
+  "max_closure_s",
+  "ear_mean",
+  "ear_std",
+  "mar_open_frac",
+  "pitch_std",
+  "yaw_std",
+  "roll_std"
+ ],
+ "feature_columns": [
+  "left_ear_norm",
+  "right_ear_norm",
+  "mar_norm",
+  "pitch",
+  "yaw",
+  "roll",
+  "eye_available",
+  "mouth_available",
+  "pose_available"
+ ],
+ "classes": [
+  "normal",
+  "drowsiness",
+  "yawning",
+  "inattention"
+ ],
+ "window_frames": 90,
+ "stride_frames": 8,
+ "fps": 30,
+ "scaler_mean": [
+  0.2839560042320261,
+  37.52333257455042,
+  0.4439879532172179,
+  0.5896122619318569,
+  0.8194987043414419,
+  0.19842504879920092,
+  0.1417866808322568,
+  3.149939814551796,
+  3.390386720772924,
+  2.362798879199483
+ ],
+ "scaler_scale": [
+  0.250002443165605,
+  26.840565056679267,
+  0.5293093103081963,
+  0.6267676524542514,
+  0.2525668998832502,
+  0.12212316637346694,
+  0.2812725365300473,
+  2.774005064787922,
+  3.377275209242957,
+  4.843642539305335
+ ],
+ "coef": [
+  [
+   0.09298215125198482,
+   0.20860934396900113,
+   0.5245020087833646,
+   -1.1704497456802772,
+   0.38485797121518917,
+   -0.5507899271726366,
+   -0.41967572876098136,
+   -0.46596466340067155,
+   0.322760187119529,
+   -0.07958705247426134
+  ],
+  [
+   0.054348084318565325,
+   -0.4488960290078619,
+   -0.5660500892134842,
+   0.7962044850908293,
+   -0.7820185873480665,
+   1.0724028513944233,
+   -1.6120036809513072,
+   0.732066726347214,
+   -0.4068444477885895,
+   0.15435254344090382
+  ],
+  [
+   -0.14733023557053188,
+   0.24028668503887163,
+   0.041548080430125235,
+   0.37424526058943086,
+   0.3971606161328783,
+   -0.5216129242217895,
+   2.0316794097125794,
+   -0.2661020629465753,
+   0.08408426066906394,
+   -0.07476549096663794
+  ],
+  [
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ]
+ ],
+ "intercept": [
+  0.6494032152914562,
+  -0.7519375300626627,
+  0.1025343147712498,
+  -50.0
+ ],
+ "trained_at": "2026-10-03T12:58:47",
+ "cv": {
+  "lr": {
+   "all": {
+    "balanced_acc": 0.8503499728619399,
+    "macro_f1": 0.8310458271258451,
+    "confusion": [
+     [
+      6371,
+      806,
+      474,
+      0
+     ],
+     [
+      215,
+      2757,
+      66,
+      0
+     ],
+     [
+      343,
+      128,
+      2019,
+      0
+     ],
+     [
+      0,
+      0,
+      0,
+      0
+     ]
+    ],
+    "n_windows": 13179,
+    "class_counts": {
+     "0": 7651,
+     "1": 3038,
+     "2": 2490
+    }
+   },
+   "by_dataset": {
+    "dmd": {
+     "balanced_acc": 0.810896573834467,
+     "macro_f1": 0.7876957791643253,
+     "confusion": [
+      [
+       4814,
+       618,
+       307,
+       0
+      ],
+      [
+       82,
+       1713,
+       53,
+       0
+      ],
+      [
+       316,
+       123,
+       879,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0
+      ]
+     ],
+     "n_windows": 8905,
+     "class_counts": {
+      "0": 5739,
+      "1": 1848,
+      "2": 1318
+     }
+    },
+    "nitymed_fl3d": {
+     "balanced_acc": 0.8881125713455301,
+     "macro_f1": 0.8777789269103823,
+     "confusion": [
+      [
+       1557,
+       188,
+       167,
+       0
+      ],
+      [
+       133,
+       1044,
+       13,
+       0
+      ],
+      [
+       27,
+       5,
+       1140,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0
+      ]
+     ],
+     "n_windows": 4274,
+     "class_counts": {
+      "0": 1912,
+      "1": 1190,
+      "2": 1172
+     }
+    }
+   }
+  },
+  "gbt": {
+   "all": {
+    "balanced_acc": 0.8536677949645668,
+    "macro_f1": 0.8312101258130813,
+    "confusion": [
+     [
+      6360,
+      664,
+      627,
+      0
+     ],
+     [
+      249,
+      2694,
+      95,
+      0
+     ],
+     [
+      285,
+      106,
+      2099,
+      0
+     ],
+     [
+      0,
+      0,
+      0,
+      0
+     ]
+    ],
+    "n_windows": 13179,
+    "class_counts": {
+     "0": 7651,
+     "1": 3038,
+     "2": 2490
+    }
+   },
+   "by_dataset": {
+    "dmd": {
+     "balanced_acc": 0.8256800348631499,
+     "macro_f1": 0.799774653403814,
+     "confusion": [
+      [
+       4855,
+       489,
+       395,
+       0
+      ],
+      [
+       107,
+       1678,
+       63,
+       0
+      ],
+      [
+       264,
+       101,
+       953,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0
+      ]
+     ],
+     "n_windows": 8905,
+     "class_counts": {
+      "0": 5739,
+      "1": 1848,
+      "2": 1318
+     }
+    },
+    "nitymed_fl3d": {
+     "balanced_acc": 0.8729103678257114,
+     "macro_f1": 0.8600335412030581,
+     "confusion": [
+      [
+       1505,
+       175,
+       232,
+       0
+      ],
+      [
+       142,
+       1016,
+       32,
+       0
+      ],
+      [
+       21,
+       5,
+       1146,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       0
+      ]
+     ],
+     "n_windows": 4274,
+     "class_counts": {
+      "0": 1912,
+      "1": 1190,
+      "2": 1172
+     }
+    }
+   }
+  }
+ },
+ "people": [
+  "dmd-subject:gA-1",
+  "dmd-subject:gA-5",
+  "dmd-subject:gB-10",
+  "dmd-subject:gB-6",
+  "dmd-subject:gB-7",
+  "dmd-subject:gB-9",
+  "dmd-subject:gC-13",
+  "dmd-subject:gC-14",
+  "dmd-subject:gE-29",
+  "dmd-subject:gF-23",
+  "dmd-subject:gZ-33",
+  "dmd-subject:gZ-36",
+  "dmd-subject:gZ-37",
+  "nitymed_fl3d:P1042751_720",
+  "nitymed_fl3d:P1042756_720",
+  "nitymed_fl3d:P1042757_720",
+  "nitymed_fl3d:P1042762_720",
+  "nitymed_fl3d:P1042767_720",
+  "nitymed_fl3d:P1042772_720",
+  "nitymed_fl3d:P1042777_720",
+  "nitymed_fl3d:P1042780_720",
+  "nitymed_fl3d:P1042787_720",
+  "nitymed_fl3d:P1042793_720",
+  "nitymed_fl3d:P1042797_720",
+  "nitymed_fl3d:P1043066_720",
+  "nitymed_fl3d:P1043067_720",
+  "nitymed_fl3d:P1043075_720",
+  "nitymed_fl3d:P1043076_720",
+  "nitymed_fl3d:P1043078_720",
+  "nitymed_fl3d:P1043079_720",
+  "nitymed_fl3d:P1043080_720",
+  "nitymed_fl3d:P1043081_720",
+  "nitymed_fl3d:P1043086_720",
+  "nitymed_fl3d:P1043087_720",
+  "nitymed_fl3d:P1043089_720",
+  "nitymed_fl3d:P1043106_720",
+  "nitymed_fl3d:P1043116_720",
+  "nitymed_fl3d:P1043117_720",
+  "nitymed_fl3d:P1043118_720",
+  "nitymed_fl3d:P1043119_720",
+  "nitymed_fl3d:P1043120_720",
+  "nitymed_fl3d:P1043121_720",
+  "nitymed_fl3d:P1043123_720",
+  "nitymed_fl3d:P1043124_720",
+  "nitymed_fl3d:P1043125_720",
+  "nitymed_fl3d:P1043126_720",
+  "nitymed_fl3d:P1043127_720",
+  "nitymed_fl3d:P1043128_720",
+  "nitymed_fl3d:P1043130_720",
+  "nitymed_fl3d:P1043131_720",
+  "nitymed_fl3d:P1043132_720",
+  "nitymed_fl3d:P1043133_720",
+  "nitymed_fl3d:P1043134_720",
+  "nitymed_fl3d:P1043135_720"
+ ],
+ "data": {
+  "sources": [
+   "nitymed_fl3d",
+   "dmd"
+  ],
+  "missing_sources": [],
+  "windows": {
+   "dmd": 8905,
+   "nitymed_fl3d": 4274
+  },
+  "files": 57,
+  "skipped": 3,
+  "sample_weights": {
+   "dmd": {
+    "n_windows": 8905,
+    "mean_window_weight": 0.6643508107907086,
+    "total_weight": 5916.043970091259,
+    "share": 0.4488993072381258
+   },
+   "nitymed_fl3d": {
+    "n_windows": 4274,
+    "mean_window_weight": 1.6993345881864155,
+    "total_weight": 7262.95602990874,
+    "share": 0.5511006927618742
+   }
+  }
+ },
+ "meta": {
+  "validation_sha256": "341eb170766c28ebf953e032157dd1d0bd12c27879d32e591a8cd8b6b764555d",
+  "validation_skipped": false,
+  "adjudication_sha256": "eaed891191ce2c5c7697928dff14860f567b61e6aa55ff953920ce5d80eb0379",
+  "reference_mode": "awake2s",
+  "sources": [
+   "nitymed_fl3d",
+   "dmd"
+  ],
+  "excluded_csv": [],
+  "git_head": "dae166c8ab54bad09d5f24b4598929ab94dd3239",
+  "excluded_no_awake_segment": [
+   "/Users/garylin/Downloads/amsc-hackathon-cabin-ai/brain1/ml/data/features_nitymed/n_P1043068_720/drowsiness_P1043068_720.csv",
+   "/Users/garylin/Downloads/amsc-hackathon-cabin-ai/brain1/ml/data/features_nitymed/n_P1043115_720/drowsiness_P1043115_720.csv",
+   "/Users/garylin/Downloads/amsc-hackathon-cabin-ai/brain1/ml/data/features_nitymed/n_P1043122_720/drowsiness_P1043122_720.csv"
+  ],
+  "git_dirty": false,
+  "code_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "training_files_sha256": "c2c9c5efc216c3da06e0614256aa63785cae7a3d6d0ca8bcb37d6e156cce25ce"
+ }
+}

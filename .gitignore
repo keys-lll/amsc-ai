@@ -1,0 +1,22 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+.DS_Store
+logs/
+# 2026-10-05（資安審查 A1）：資料集受試者臉部的驗證圖只留本機，不進 git（資料集條款不允許再散布）
+brain1/ml/reports/validation_sheets/**/*.png
+.superpowers/sdd/*/verification-*/*.png
+
+# 2026-11-10：視覺端抽出的特徵資料（數百 MB）與抽取 log，不進 git（README.md 例外，要保留說明）
+brain1/ml/data/features_*/
+brain1/ml/data/*.log
+
+# Local build caches, credentials and downloadable model weights
+**/.gradle/
+**/build/
+**/local.properties*
+*.jks
+*.keystore
+rk3588/Qwen3-VL-2B-NPU/models/*.rkllm
+rk3588/Qwen3-VL-2B-NPU/models/*.rknn

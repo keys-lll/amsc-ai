@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
+    <!-- 允許 App 使用網路 -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- 2026-10-02新增（設計文件§4.1）：讀取網路狀態，連線面板「網路」燈用 -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- 允許 AI 對話框使用麥克風進行語音輸入 -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- 約略位置已足夠查詢附近地點；精確位置可提高結果準確度 -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+
+    <!-- Android 11+：允許查詢裝置上的語音辨識服務 -->
+    <queries>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+        <!-- 2026-10-03新增（導航）：Android 11+ 套件可見性。沒宣告的話 resolveActivity 一律回 null，
+             會誤判成「沒裝地圖」。宣告 Google 地圖套件與 geo / google.navigation 兩種網址 -->
+        <package android:name="com.google.android.apps.maps" />
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="google.navigation" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="geo" />
+        </intent>
+    </queries>
+
+    <!-- 2026-10-03修改（下載即用）：明文 http 改由 network_security_config.xml 管理（取代 usesCleartextTraffic；
+         minSdk 26 一律以設定檔為準）。判斷端是 http，真平板不開這個會被擋 -->
+    <application
+        android:allowBackup="true"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.DriverHMI">
+        <!-- 2026-10-02新增（設計文件§5）：Maps SDK 讀這個 meta-data 當金鑰；值由 secrets plugin 在編譯時代入，原始碼裡沒有金鑰 -->
+        <meta-data
+            android:name="com.google.android.geo.API_KEY"
+            android:value="${MAPS_API_KEY}" />
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:theme="@style/Theme.DriverHMI"
+            android:windowSoftInputMode="adjustPan">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+
+</manifest>
