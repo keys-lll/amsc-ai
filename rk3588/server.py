@@ -10,7 +10,7 @@ from pathlib import Path
 
 
 class Worker:
-    def __init__(self, command, timeout=120):
+    def __init__(self, command, timeout=180):
         self.timeout = timeout
         self.lock = threading.Lock()
         self.lines = queue.Queue()
@@ -115,7 +115,7 @@ def main():
     parser.add_argument('--worker', default=str(root / 'build/cabin_qwen'))
     parser.add_argument('--vision-model', default=str(root / 'Qwen3-VL-2B-NPU/models/qwen3-vl-2b-vision_rk3588.rknn'))
     parser.add_argument('--llm-model', default=str(root / 'Qwen3-VL-2B-NPU/models/qwen3-vl-2b-instruct_w8a8_rk3588.rkllm'))
-    parser.add_argument('--max-new-tokens', type=int, default=128)
+    parser.add_argument('--max-new-tokens', type=int, default=768)
     parser.add_argument('--context', type=int, default=2048)
     args = parser.parse_args()
     if args.max_new_tokens <= 0 or args.context <= args.max_new_tokens:

@@ -107,7 +107,7 @@ def _race(candidates: list[tuple[str, "callable"]], timeout: float | None = None
     if not candidates:
         return None
     started = time.monotonic()
-    total = HARD_TIMEOUT_SECONDS if budget is None else min(budget, HARD_TIMEOUT_SECONDS)
+    total = HARD_TIMEOUT_SECONDS if budget is None else min(budget, 120)
     if total < 0.05:
         print("[responder] 總等待上限用完，略過賽跑")
         return None
@@ -161,8 +161,6 @@ def generate_message(priority: str, signal_type: str, cloud_fn=None, local_fn=No
         return template_message(priority, signal_type)
 
     candidates = []
-    if cloud_fn is not None:
-        candidates.append(("cloud", lambda: cloud_fn(priority, signal_type)))
     if local_fn is not None:
         candidates.append(("local", lambda: local_fn(priority, signal_type)))
 
@@ -181,8 +179,6 @@ def generate_followup_message(
     # 可以自動兜底（追問句沒有像警示文字那樣天然的固定寫法），全部失敗就
     # 回傳 None，呼叫方（app.py）自己決定要用哪句保底文字
     candidates = []
-    if cloud_fn is not None:
-        candidates.append(("cloud", lambda: cloud_fn(reply_text)))
     if local_fn is not None:
         candidates.append(("local", lambda: local_fn(reply_text)))
 
@@ -210,8 +206,6 @@ def answer_open_question(
     # POI資料（附近加油站/休息站/超商），原封不動轉給cloud_fn/local_fn，
     # 讓AI回答時有真實資料可以引用，不用自己瞎掰
     candidates = []
-    if cloud_fn is not None:
-        candidates.append(("cloud", lambda: cloud_fn(reply_text, poi_context=poi_context)))
     if local_fn is not None:
         candidates.append(("local", lambda: local_fn(reply_text, poi_context=poi_context)))
 
@@ -225,8 +219,6 @@ def generate_environmental_message(rule_message: str, cloud_fn=None, local_fn=No
     # 雲端、失敗才退到本地，全部失敗就直接用規則算出來的那句話兜底
     # （不是template_message，因為這句話本來就是規則產生的，不是另一種範本）
     candidates = []
-    if cloud_fn is not None:
-        candidates.append(("cloud", lambda: cloud_fn(rule_message)))
     if local_fn is not None:
         candidates.append(("local", lambda: local_fn(rule_message)))
 

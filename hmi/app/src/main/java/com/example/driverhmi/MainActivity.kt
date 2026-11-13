@@ -1,5 +1,8 @@
 package com.example.driverhmi
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -752,21 +755,6 @@ fun CockpitLayout() {
 
     // 2026-10-02新增（設計文件§7）：雲端狀態翻轉時顯示一次性提示。
     // prevCloud 為 null 代表還沒看過任何值，首次（null→值）不提示，避免一開機就跳訊息。
-    var prevCloud by remember {
-        mutableStateOf<Boolean?>(null)
-    }
-    LaunchedEffect(status?.cloud_available) {
-        val now = status?.cloud_available ?: return@LaunchedEffect
-        val before = prevCloud
-        prevCloud = now
-        if (before != null && before != now) {
-            cloudBanner = if (now) "雲端連線已恢復" else "已切換至離線模式，核心功能持續運作"
-            // 2026-10-06新增：切換本身也記進決策紀錄（Hybrid 看得見的證據）
-            decisionLog = appendEntry(decisionLog, cloudFlipEntry(now, nowClock()))
-            delay(3000)
-            cloudBanner = null
-        }
-    }
 
     // 2026-10-02修改（設計文件§3.1，T3 審查）：/respond 的結果變成事件餵給狀態機，不再直接唸。
     // 為什麼要記 episode：Stop 之後舊 episode 的回覆可能晚到，episode 變了就整個丟掉，不能進狀態機也不能顯示。
@@ -2022,9 +2010,9 @@ fun ConversationPanel(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(CHAT_LOG_HEIGHT_DP.dp)
-                    .clipToBounds(),
-                verticalArrangement = Arrangement.Bottom
+                    .height(200.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.Top
             ) {
                 if (chatLog.isEmpty()) {
                     Text(text = "對話會顯示在這裡", color = Color(0xFF4F5F78), fontSize = 13.sp, maxLines = 1)
@@ -2044,8 +2032,7 @@ fun ConversationPanel(
                         },
                         fontSize = if (big) 15.sp else 13.sp,
                         fontWeight = if (big) FontWeight.Medium else FontWeight.Normal,
-                        maxLines = if (big) 2 else 1,
-                        overflow = TextOverflow.Ellipsis
+                        maxLines = Int.MAX_VALUE
                     )
                 }
             }

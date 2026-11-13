@@ -9,7 +9,7 @@
   不支援 CIDR 網段（寫 192.168.0.0/16 不會生效，也不會報錯，只會悄悄被擋）。
   區網 IP 又每次換 Wi-Fi 都可能不同，無法預先逐一列出，
   所以改成「base-config 全部放行明文」。風險評估：本 App 只連判斷端（http）與 Google（Maps SDK 自己走 https），
-  沒有登入、沒有個資上傳，hackathon 用途可接受。
+  沒有登入、沒有個資上傳，僅限可信區域網路使用。
   想收緊（只放行某一台）：把 base-config 的 cleartextTrafficPermitted 改成 false，
   再把下面註解掉的 domain-config 取消註解並填實際 IP。
 -->

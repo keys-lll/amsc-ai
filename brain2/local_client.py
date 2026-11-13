@@ -144,13 +144,14 @@ def build_open_question_prompt(reply_text: str, poi_context: str | None = None, 
         "要老實說你沒有這個資料，建議駕駛自己使用手機或車上導航查詢。"
         f"{poi_note}\n"
         f"駕駛剛剛問：「{reply_text}」。\n"
-        "請用一句簡短、口語化的中文回答。句子要在 25 字以內、一句話講完，不要加括號或來源標記。"
-        "不要加任何解釋或前綴。"
+        "請以繁體中文完整回答，先直接回答重點，再說明原因、具體做法和適用條件。"
+        "依問題需要提供細節、步驟或例子，可分段或條列，通常約 300 至 600 字；簡單問題不必湊字數。"
+        "不要輸出思考過程，不要加模型來源標記；不知道的資訊請明確說明。"
     )
 
 
 def answer_open_question_local(
-    reply_text: str, poi_context: str | None = None, model: str = "qwen3-vl-2b", timeout: int = 20,
+    reply_text: str, poi_context: str | None = None, model: str = "qwen3-vl-2b", timeout: int = 125,
     env_context: str | None = None,
 ) -> str:
     prompt = build_open_question_prompt(reply_text, poi_context=poi_context, env_context=env_context)

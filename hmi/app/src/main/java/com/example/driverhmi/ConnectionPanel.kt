@@ -151,7 +151,6 @@ fun ConnectionPanel(
         ) {
             StatusDot(state.brain2, "判斷端")
             StatusDot(state.brain1, state.brain1Label)
-            StatusDot(state.cloud, state.cloudLabel)
             StatusDot(state.localLlm, "本地 AI")
             StatusDot(state.gps, "GPS ${state.gpsLabel}")
             StatusDot(state.network, state.networkLabel)

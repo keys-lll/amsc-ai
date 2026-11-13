@@ -65,7 +65,7 @@ fun AiStatusStrip(
         StatusChip("回覆來源", sourceText, sourceColor)
         StatusChip("最近回覆", replyLatencyLabel(lastReplyMs))
         StatusChip("休息站資料", poiLabel)
-        StatusChip("雲端確認", cloudCheckLabel)
+        StatusChip("AI 模式", "本地 Qwen")
     }
 }
 

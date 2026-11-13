@@ -26,7 +26,7 @@ def _ollama_is_running() -> bool:
 # 這樣隊友在他們自己電腦上跑測試時，不會因為沒裝 Ollama 而卡住整個測試流程
 @pytest.mark.skipif(not _ollama_is_running(), reason="Ollama 沒有在本機執行，跳過這個測試")
 def test_call_ollama_returns_nonempty_string():
-    # 這是一次「真的」呼叫，會真的問本地的 gemma4:e2b 一句話
+    # 這是一次「真的」呼叫，會真的問本地的 qwen3-vl-2b 一句話
     # 用 timeout=40 給多一點緩衝（跟雲端測試在同一個 pytest 流程裡跑，
     # 偶爾會互相搶資源變慢，這裡刻意放寬，正式的 20 秒設定不受影響）
     result = call_ollama(priority="urgent", signal_type="drowsiness", timeout=40)
@@ -109,4 +109,4 @@ def test_keep_generate_model_warm_sends_keep_alive_without_prompt(monkeypatch):
 
     monkeypatch.setattr(local_client.requests, "post", lambda url, json, timeout: sent.append(json) or FakeResponse())
     assert local_client.keep_generate_model_warm() is True
-    assert sent == [{"model": "gemma4:e2b", "keep_alive": local_client.OLLAMA_KEEP_ALIVE}]
+    assert sent == [{"model": "qwen3-vl-2b", "keep_alive": local_client.OLLAMA_KEEP_ALIVE}]

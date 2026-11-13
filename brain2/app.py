@@ -232,7 +232,8 @@ _gemini_skip_until = 0.0
 
 
 def _gemini_usable() -> bool:
-    return _cloud_available and _clock() >= _gemini_skip_until
+    return False
+
 
 
 def _note_gemini_failure() -> None:
@@ -268,7 +269,7 @@ def _note_cloud_result(ok: bool) -> None:
     # 2026-10-01新增（設計文件§4）：統一入口：任何地方確認了「雲端現在連得到/連不到」都從這裡更新，順便記時間
     global _cloud_available, _last_cloud_check_at
     with _result_lock:
-        _cloud_available = ok
+        _cloud_available = False
         _last_cloud_check_at = datetime.now().isoformat(timespec="seconds")
 
 # 2026-09-23 實測發現：真實使用情境下，攝影機每幾秒就送一次新偵測，
@@ -554,7 +555,7 @@ def _enhance_alert_in_background_body(
         generated = generate_message(
             priority=priority,
             signal_type=signal_type,
-            cloud_fn=call_cloud_api,
+            cloud_fn=None,
             local_fn=call_ollama,
         )
         # 只快取真的成功生成的內容（cloud/local），範本保底不快取——
@@ -649,7 +650,7 @@ def _enhance_environmental_in_background_body(version: int) -> None:
     else:
         generated = generate_environmental_message(
             rule_message,
-            cloud_fn=generate_environmental_cloud,
+            cloud_fn=None,
             local_fn=generate_environmental_local,
         )
         # 2026-10-02修正（最終審查 N2）：同警示快取，本地結果不覆蓋既有 cloud 條目
@@ -701,8 +702,8 @@ _warmup_thread: threading.Thread | None = None
 
 def prewarm_caches(cloud_fn=None, local_fn=None, env_cloud_fn=None, env_local_fn=None) -> int:
     """把6種警示組合＋4種環境句先生成好。回傳這次真的新增進快取的筆數（可重複呼叫）。"""
-    cloud_fn = cloud_fn or call_cloud_api
-    env_cloud_fn = env_cloud_fn or generate_environmental_cloud
+    cloud_fn = None
+    env_cloud_fn = None
     # 2026-10-02修正（最終審查 I5）：預熱只用雲端（規格§1.2：預熱用Gemini）。
     # 原本會帶本地Ollama當退路，離線開機會連跑10次Ollama搶CPU、還把本地句子
     # 當成「預熱成功」存進快取。local_fn/env_local_fn 參數保留相容但一律忽略
@@ -851,7 +852,7 @@ def probe_connectivity_once(http_probe=None, ollama_ping=None) -> dict:
             keep_embedding_warm(timeout=EMBED_TIMEOUT_SECONDS)
         except Exception:
             pass
-        # 2026-10-05修正（第二輪比較 debug #4）：gemma4 原本只在開機暖一次，閒置超過 keep_alive（30 分鐘）
+        # 2026-10-05修正（第二輪比較 debug #4）：Qwen3-VL-2B 原本只在開機暖一次，閒置超過 keep_alive（30 分鐘）
         # 沒人問問題就會被卸載，之後第一句又要等冷啟動。每 30 秒順便「只載入不生成」地碰一次，計時器就一直重算
         try:
             keep_generate_model_warm()
@@ -879,22 +880,15 @@ def _refresh_loop() -> None:
 
 
 def startup_summary(ollama_up: bool | None = None) -> str:
-    # 2026-10-03新增（最終體檢 M5）：開機時印一行設定摘要，demo 前一眼確認「鏡像順序、斷路器、金鑰有沒有設、Ollama 在不在」。
-    # 金鑰只報「有／沒有」，絕不印出值（log 會被截圖、貼群組）
-    keys = {name: ("present" if os.environ.get(name) else "MISSING") for name in ("GEMINI_API_KEY",)}
-    key_text = " ".join(f"{name.lower()}={state}" for name, state in keys.items())
-    ollama_text = "unknown" if ollama_up is None else ("up" if ollama_up else "down")
-    mirrors = " > ".join(url.split("/")[2] for url in OVERPASS_URLS)
-    return (
-        f"[config] mirrors={mirrors} breaker={'open' if breaker_open() else 'closed'} "
-        f"{key_text} ollama={ollama_text}"
-    )
+    state = "unknown" if ollama_up is None else ("up" if ollama_up else "down")
+    return f"[config] AI=RK3588-Qwen local-only service={state}"
+
 
 
 def warm_local_models(generate_warm=None, embed_warm=None, ollama_ping=None) -> dict:
-    """開機時把 gemma4 與 bge-m3 都載進記憶體（2026-10-05 整合③，借自隊友版本的開機暖機）。
+    """開機時把 Qwen3-VL-2B 與 bge-m3 都載進記憶體（2026-10-05 整合③，借自隊友版本的開機暖機）。
 
-    為什麼：斷網 demo 第一句話如果要等 gemma4 冷啟動 40 秒，3.4 秒的互動預算一定超時、直接退回範本句，
+    為什麼：斷網 demo 第一句話如果要等 Qwen3-VL-2B 冷啟動 40 秒，3.4 秒的互動預算一定超時、直接退回範本句，
     看起來就像「本地 AI 沒用」。先在背景載好，第一句就能 1 秒多回答。Ollama 沒開就什麼都不做。
     """
     generate_warm = generate_warm or warm_generate_model
@@ -910,7 +904,7 @@ def warm_local_models(generate_warm=None, embed_warm=None, ollama_ping=None) -> 
             result[name] = bool(fn())
         except Exception as error:
             print(f"[warmup] {name} 暖機失敗：{type(error).__name__}: {error}")
-    print(f"[warmup] gemma4={'ok' if result['generate'] else 'fail'} bge-m3={'ok' if result['embed'] else 'fail'} "
+    print(f"[warmup] Qwen3-VL-2B={'ok' if result['generate'] else 'fail'} bge-m3={'ok' if result['embed'] else 'fail'} "
           f"({time.monotonic() - started:.1f}s)")
     return result
 
@@ -1257,12 +1251,12 @@ def _answer_open_question(reply_text: str, lat, lon) -> str:
     # 2026-10-03修正（最終體檢 M2）：雲端、Ollama 單次都最多等 2.5 秒，兩者共用剩餘的總預算；
     # 離線時 Ollama 實測要 15～20 秒，等不到就直接用固定句，不讓駕駛乾等
     ai_started = time.monotonic()
-    answered = _with_limits(
-        answer_open_question,
+    answered = answer_open_question(
         reply_text=reply_text,
         poi_context=poi_context,
-        cloud_fn=_with_breaker(functools.partial(answer_open_question_cloud, env_context=env_context)) if cloud_on else None,
+        cloud_fn=None,
         local_fn=functools.partial(answer_open_question_local, env_context=env_context),
+        timeout=120, budget=120,
     )
     _note_timing("ai", ai_started)
     # 2026-10-03修正（修正輪 I3a）：這裡不再「AI 沒答成就開 Gemini 斷路器」——互動路徑只卡在自己的 2.5 秒上限
@@ -1582,7 +1576,7 @@ def _respond_impl():
             intent_future = executor.submit(
                 classify_reply_racing,
                 data["reply"],
-                cloud_fn=_with_breaker(classify_reply_cloud) if cloud_on else None,
+                cloud_fn=None,
                 local_fn=classify_reply_detailed,
                 # 2026-10-03修正（最終體檢 M2）：互動路徑單次最多等 2.5 秒、本地＋雲端合計最多 3 秒，
                 # 這兩個數字是 classify_reply_racing 的預設值（見 reply_intent.py），所以這裡不用傳
@@ -1745,7 +1739,7 @@ def _respond_impl():
             generated_followup = _with_limits(
                 generate_followup_message,
                 reply_text=data["reply"],
-                cloud_fn=_with_breaker(generate_followup_cloud),
+                cloud_fn=None,
                 local_fn=None,
             )
             # 同上（I3a）：2.5 秒上限逾時不算 Gemini 失敗，不開斷路器
@@ -1828,7 +1822,7 @@ def status():
         # 2026-10-01新增（§4.2）：連線狀態不存進latest_result（它是「偵測結果」），
         # 回應時再附上，避免被背景加值的update覆蓋
         snapshot = dict(latest_result)
-        snapshot["cloud_available"] = _cloud_available
+        snapshot["cloud_available"] = False
         snapshot["local_llm_available"] = _local_llm_available
         snapshot["brain1_last_seen_sec"] = (
             None if _last_detect_at is None else round(_clock() - _last_detect_at, 1)

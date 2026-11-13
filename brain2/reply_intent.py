@@ -66,6 +66,7 @@ def classify_reply_racing(
 
     # 2026-10-02新增（意圖保險）：雲端也收糾錯後的句子；有改動才在結果裡帶 normalized_text
     # （本地 classify_reply_detailed 內也會正規化一次；normalize_stt 冪等且很便宜，兩邊各算一次不影響結果）
+    cloud_fn = None  # Intent classification stays local; no cloud fallback.
     normalized = normalize_stt(reply_text)
     extra = {"normalized_text": normalized} if normalized != reply_text else {}
 
@@ -110,7 +111,7 @@ def classify_reply_racing(
     return None
 
 
-def classify_reply_ollama(reply_text: str, model: str = "gemma4:e2b", timeout: int = 20) -> str:
+def classify_reply_ollama(reply_text: str, model: str = "qwen3-vl-2b", timeout: int = 20) -> str:
     # 2026-10-01改名（原 classify_reply）：舊的「問 Ollama 三選一」只留給
     # brain2/ml/compare_intent.py 做準確率比較用，正式流程不再呼叫
     prompt = (

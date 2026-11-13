@@ -186,7 +186,11 @@ object ApiClient {
         // 2026-10-02新增：/status 一秒輪詢一次，連不到時要快點失敗（3 秒）而不是卡 10 秒以上；/respond 可能等雲端回答，給 30 秒
         val okHttpClient = OkHttpClient.Builder()
             .connectTimeout(3, TimeUnit.SECONDS)
-            .readTimeout(30, TimeUnit.SECONDS)
+            .readTimeout(3, TimeUnit.SECONDS)
+            .addInterceptor { chain ->
+                val seconds = if (chain.request().url.encodedPath.endsWith("/respond")) 150 else 3
+                chain.withReadTimeout(seconds, TimeUnit.SECONDS).proceed(chain.request())
+            }
             .build()
 
         Retrofit.Builder()

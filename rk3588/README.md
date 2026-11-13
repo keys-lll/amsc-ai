@@ -31,7 +31,7 @@ wget -c https://storage.qengineering.eu/qwen3-vl-2b-vision_rk3588.rknn
 
 ## 啟動
 
-在 RK3588 第一個終端執行（常駐服務，預設輸出 128 tokens、上下文 2048）：
+在 RK3588 第一個終端執行（常駐服務，預設輸出 768 tokens、上下文 2048）：
 
 ```bash
 cd ~/amsc-hackathon-cabin-ai
@@ -60,10 +60,12 @@ curl http://127.0.0.1:8088/api/generate -H 'Content-Type: application/json' \
 
 服務將 NPU 請求序列化，忙碌時回 503，由原本備援流程處理。原專案時間預算未修改；
 若板端推論比原本預算慢，原程式可能仍顯示固定範本，需板端測量後再另行決定是否調整。
-推論超過服務的 120 秒保護時間會停止 worker，需重新啟動服務。
+推論超過服務的 180 秒保護時間會停止 worker，需重新啟動服務。
 `keep_alive` 在此介面代表常駐模型的健康檢查；Ollama 的逐次生成 options 不套用，
 token 上限改由服務啟動參數 --max-new-tokens 設定。
 
 ## 驗證範圍
 
 筆電上檢查 Python 語法與模擬 HTTP 協定；尚未在 RK3588 上編譯或實測 NPU 推論。
+
+目前版本已移除雲端 AI（Gemini SDK 與金鑰需求）；地圖、天氣等非 AI 網路資料保留。開放問答最多等待 120 秒，Android 對話區可捲動閱讀完整回覆；短警示仍維持原本字數限制。
