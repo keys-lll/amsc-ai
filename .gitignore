@@ -18,9 +18,9 @@ brain1/ml/data/*.log
 **/local.properties*
 *.jks
 *.keystore
-rk3588/Qwen3-VL-2B-NPU/models/*.rkllm
-rk3588/Qwen3-VL-2B-NPU/models/*.rknn
+rk3588/Qwen3.5-2B-NPU/models/*.rkllm
+rk3588/Qwen3.5-2B-NPU/models/*.rknn
 
-# Pinned third-party llama.cpp is fetched by the board setup script
+# Keep old downloaded GGUF weights and third-party builds local
 rk3588/third_party/
 *.gguf

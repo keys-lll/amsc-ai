@@ -1,78 +1,59 @@
-# RK3588：Qwen3-8B + 第三方 rk-llama.cpp
+# RK3588：Qwen3.5-2B 視覺語言模型
 
-本地文字生成從 Qwen3-VL-2B RKLLM 改為 Qwen3-8B GGUF，直接連 llama-server 的 `/v1/chat/completions`。
-無雲端 AI。Android 相機、語音、Flask、MediaPipe、BGE-M3 及意圖分類維持原本設計。
-BGE-M3 仍透過 localhost:11434 的 Ollama 提供向量，與這次替換的文字生成服務分開。
+依使用者確認，模型是 **Qwen3.5-2B**；先前的 Qwen3-VL-2B 與 Qwen3-8B／llama.cpp 已從目前部署路徑移除。
+使用 Qengineering 的 C++ RK35llm 介面與配套 RKLLM／RKNN Runtime。
 
-## 引擎與模型
+- 來源：https://github.com/Qengineering/Qwen3.5-2B-NPU
+- 固定版本：604aa4dfc7565d28545687014a5a56714034d03a
+- 預轉換模型：https://huggingface.co/Qengineering/Qwen3.5-2B-rk3588
+- 語言模型：`qwen3.5-2b_w8a8_rk3588.rkllm`
+- 視覺編碼器：`qwen3.5-2b_vision_rk3588.rknn`
 
-- 第三方 NPU 後端：https://github.com/invisiofficial/rk-llama.cpp ，分支 `rknpu2`。
-- 預設固定 commit：`e1862168d04f13a9e61826a4167e8be032eedbd9`。
-- 模型：https://huggingface.co/Qwen/Qwen3-8B-GGUF ，`Qwen3-8B-Q8_0.gguf`，約 8.71GB。
-- Q8_0 是該 NPU 後端支援的格式；不預設使用 Q4_K_M，以免無法利用 NPU。
-- 此處的 8B 指 Qwen3-8B 文字模型，不是 Qwen3-VL。
+此上游版本配套 RKLLM Runtime 1.3.0，README 指定 RKNPU driver 0.9.8。請核對板端相容性，
+不要混用舊的 Qwen3-VL-2B Runtime 1.2.3。專案使用內附函式庫，不覆蓋 `/usr/local/lib` 或板端驅動。
 
-16GB 板子仍需為 NPU 工作緩衝、KV cache、視覺和向量模型保留記憶體。檔案大小不是總記憶體需求，
-目前未在板上驗證所有服務同時運行的峰值；若不足，先停其他工作或減少上下文，再評估其他量化版本。
-不保證第三方 NPU 後端比 CPU 更快或與原始模型有相同精度，需用實際任務驗證。
+## 板端建置與下載
 
-## 1. 在 RK3588 建置
-
-需要 64 位元 Ubuntu、廠商 RKNPU 驅動與裝置存取權限。腳本不更換核心或驅動。
+在 RK3588 Ubuntu 的專案目錄：
 
 ```bash
-cd ~/amsc-hackathon-cabin-ai
-bash rk3588/setup_llama.sh
-```
-
-下載並編譯的來源保存在 `rk3588/third_party/rk-llama.cpp`，不提交到 Git。
-需要換用另一個相容 fork 時，同時設定 `LLAMA_CPP_REPO`、`LLAMA_CPP_REF`，並使用不同的 `LLAMA_CPP_DIR`。
-
-## 2. 下載模型
-
-```bash
+bash rk3588/setup_rkllm.sh
 bash rk3588/download_model.sh
-```
-
-預設存到 `~/models/Qwen3-8B/Qwen3-8B-Q8_0.gguf`。
-可在有網路的筆電下載再複製到板上；不需要重新轉成 RKLLM/RKNN。
-
-## 3. 啟動模型服務
-
-```bash
 python3 rk3588/server.py
 ```
 
-預設只監聽 `127.0.0.1:8088`、單一推論槽、上下文 2048、輸出上限 768 tokens、四條 CPU 執行緒。
-啟用 `RKNPU_HYBRID=W8A8_STANDARD`，並檢查引擎可列出 RKNPU 裝置；NPU 是否實際工作仍需看板端日誌與量測。
-關閉 Qwen3 思考模式，回覆直接提供最終答案。
+使用獨立 `build-qwen35` 建置目錄，避免沿用舊版 CMake 的函式庫快取。
+模型預設放在 `rk3588/Qwen3.5-2B-NPU/models`，權重不提交 Git。
 
-```bash
-curl http://127.0.0.1:8088/health
-curl http://127.0.0.1:8088/v1/chat/completions \
-  -H 'Content-Type: application/json' \
-  -d '{"model":"Qwen3-8B","messages":[{"role":"user","content":"請用繁體中文介紹疲勞駕駛的預防方式"}],"max_tokens":256,"stream":false,"chat_template_kwargs":{"enable_thinking":false}}'
-```
+## 啟動判斷端
 
-## 4. 啟動原判斷端
-
-在原本 Python 環境中：
+在原本 Python 環境另開終端機：
 
 ```bash
 export RK3588_LLM_URL=http://127.0.0.1:8088
-export LOCAL_LLM_MODEL=Qwen3-8B
+export LOCAL_LLM_MODEL=qwen3.5-2b
 python -m brain2.app
 ```
 
-伺服器與 Flask 可在同一塊 RK3588 上。若分開主機，使用 `server.py --host 0.0.0.0`，
-並把 `RK3588_LLM_URL` 設成板子的 IP；僅在可信區網使用，服務未設定登入驗證。
-Python 函式舊名稱 `call_ollama_generate` 保留給既有呼叫端，實際走 llama.cpp，沒有再呼叫 Ollama 生成。
-模型常駐由 llama-server 管理；定期保溫改為 `/health`，不再傳送 Ollama 的 keep_alive。
+模型服務預設只監聽 `127.0.0.1:8088`；文字輸出上限 768 tokens，上下文 2048，關閉思考模式。
+HTTP 介面恢復為 `/api/generate`、`/api/tags` 和 `/health`。Python 舊函式名稱維持相容，
+實際生成由 Qwen3.5-2B 的 RKLLM 執行，BGE-M3 向量仍由 localhost:11434 的 Ollama 提供。
 
-一般問答等待預算仍為 120 秒、短警示仍為原本的短句。8B 較慢時有可能逾時回到範本，實際板端速度需量測。
-Android APK 與後端 URL 不必因模型替換而修改；App 仍透過 Flask 的 5001 埠，影像走 5002 埠。
+```bash
+curl http://127.0.0.1:8088/health
+curl http://127.0.0.1:8088/api/generate -H 'Content-Type: application/json' \
+  -d '{"model":"qwen3.5-2b","prompt":"請用繁體中文詳細介紹疲勞駕駛的預防方式","stream":false}'
+```
+
+模型常駐記憶體，每次生成前清除前次歷史。忙碌時回 503，由原本備援處理；推論超過 180 秒會停止 worker，需重啟服務。
+一般問答仍可詳細回答（最多等待 120 秒），警示仍保持簡短。無雲端 AI，Android 相機、語音、疲勞偵測及意圖分類保持原樣。
+
+這次沿用原本的文字問答整合：視覺模型檔案隨上游 LoadModel 一併載入，但沒有新增向 Qwen 傳圖片或影片的功能。
+Android 影像仍傳給 brain1 做 MediaPipe 疲勞分析。App 仍連 Flask 5001 埠，影像走 5002 埠，無須因本次模型替換重編 APK。
 
 ## 驗證範圍
 
-已測試 HTTP 請求與回應解析、健康檢查、空回應／異常回應處理、啟動參數及純本地生成流程。
-尚未連入 RK3588，未完成板端編譯、模型載入、NPU 推論與記憶體壓力測試。
+已測試模型名稱／請求介面、健康檢查、Unicode 文字、忙碌／錯誤回應及原本純本地回答規則。
+尚未連入 RK3588，未完成板端編譯與 NPU 推論實測。
+
+回覆語氣：警示、追問、環境提醒與一般問答都採溫柔貼心的繁體中文，先理解感受再提供建議，避免責備或生硬命令；安全提醒仍明確。
