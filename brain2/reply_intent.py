@@ -111,7 +111,7 @@ def classify_reply_racing(
     return None
 
 
-def classify_reply_ollama(reply_text: str, model: str = "qwen3-vl-2b", timeout: int = 20) -> str:
+def classify_reply_ollama(reply_text: str, model: str = "Qwen3-8B", timeout: int = 20) -> str:
     # 2026-10-01改名（原 classify_reply）：舊的「問 Ollama 三選一」只留給
     # brain2/ml/compare_intent.py 做準確率比較用，正式流程不再呼叫
     prompt = (

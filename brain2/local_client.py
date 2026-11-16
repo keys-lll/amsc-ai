@@ -4,7 +4,7 @@ import requests
 
 RK3588_LLM_URL = os.environ.get("RK3588_LLM_URL", "http://127.0.0.1:8088").rstrip("/")
 
-from brain2.semantic_search import OLLAMA_KEEP_ALIVE
+LOCAL_LLM_MODEL = os.environ.get("LOCAL_LLM_MODEL", "Qwen3-8B")
 
 from brain2.knowledge_base import DRIVER_FATIGUE_GUIDELINES
 from brain2.semantic_search import find_most_relevant
@@ -56,49 +56,54 @@ def get_reference_guideline(signal_type: str) -> str:
         return ""
 
 
-def call_ollama_generate(prompt: str, model: str = "qwen3-vl-2b", timeout: int = 20) -> str:
-    # Compatibility function name; generation is served by the RK3588 Qwen adapter.
+def call_ollama_generate(prompt: str, model: str = LOCAL_LLM_MODEL, timeout: int = 20,
+                         *, max_tokens: int = 768) -> str:
+    """Legacy Python name; inference now uses the local llama.cpp chat API."""
     response = requests.post(
-        f"{RK3588_LLM_URL}/api/generate",
-        json={"model": model, "prompt": prompt, "stream": False, "think": False, "keep_alive": OLLAMA_KEEP_ALIVE},
-        timeout=timeout,
-    )
-
-    response.raise_for_status()
-
-    text = response.json()["response"].strip()
-    text = re.sub(r"[\s]*[（(][^（()）]{1,8}(腔|語氣|口語|口吻)[^（()）]{0,4}[)）]\s*$", "", text).strip()
-    return text
-
-
-def keep_generate_model_warm(model: str = "qwen3-vl-2b", timeout: int = 10) -> bool:
-    response = requests.post(
-        f"{RK3588_LLM_URL}/api/generate",
-        json={"model": model, "keep_alive": OLLAMA_KEEP_ALIVE},
-        timeout=timeout,
-    )
-    response.raise_for_status()
-    return True
-
-
-def warm_generate_model(model: str = "qwen3-vl-2b", timeout: int = 90) -> bool:
-    response = requests.post(
-        f"{RK3588_LLM_URL}/api/generate",
+        f"{RK3588_LLM_URL}/v1/chat/completions",
         json={
             "model": model,
-            "prompt": "好",
+            "messages": [{"role": "user", "content": prompt}],
             "stream": False,
-            "think": False,
-            "keep_alive": OLLAMA_KEEP_ALIVE,
-            "options": {"num_predict": 1},  # 只要模型載入，不需要真的回答
+            "max_tokens": max_tokens,
+            "temperature": 0.7,
+            "top_p": 0.8,
+            "top_k": 20,
+            "chat_template_kwargs": {"enable_thinking": False},
         },
         timeout=timeout,
     )
     response.raise_for_status()
+    try:
+        text = response.json()["choices"][0]["message"]["content"]
+    except (KeyError, IndexError, TypeError) as exc:
+        raise ValueError("Invalid llama.cpp chat response") from exc
+    if not isinstance(text, str):
+        raise ValueError("llama.cpp returned non-text content")
+    text = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL).strip()
+    text = re.sub(r"[\s]*[（(][^（()）]{1,8}(腔|語氣|口語|口吻)[^（()）]{0,4}[)）]\s*$", "", text).strip()
+    if not text or "<think>" in text:
+        raise ValueError("llama.cpp returned no final answer")
+    return text
+
+
+
+def keep_generate_model_warm(model: str = LOCAL_LLM_MODEL, timeout: int = 10) -> bool:
+    """llama-server keeps its model resident; health checks do not generate tokens."""
+    response = requests.get(f"{RK3588_LLM_URL}/health", timeout=timeout)
+    response.raise_for_status()
     return True
 
 
-def call_ollama(priority: str, signal_type: str, model: str = "qwen3-vl-2b", timeout: int = 20) -> str:
+
+def warm_generate_model(model: str = LOCAL_LLM_MODEL, timeout: int = 90) -> bool:
+    keep_generate_model_warm(model=model, timeout=timeout)
+    call_ollama_generate("請回答：好", model=model, timeout=timeout, max_tokens=1)
+    return True
+
+
+
+def call_ollama(priority: str, signal_type: str, model: str = LOCAL_LLM_MODEL, timeout: int = 20) -> str:
     prompt = build_prompt(priority, signal_type)
     return call_ollama_generate(prompt, model=model, timeout=timeout)
 
@@ -114,7 +119,7 @@ def build_followup_prompt(reply_text: str) -> str:
     )
 
 
-def generate_followup_local(reply_text: str, model: str = "qwen3-vl-2b", timeout: int = 20) -> str:
+def generate_followup_local(reply_text: str, model: str = LOCAL_LLM_MODEL, timeout: int = 20) -> str:
     prompt = build_followup_prompt(reply_text)
     return call_ollama_generate(prompt, model=model, timeout=timeout)
 
@@ -151,7 +156,7 @@ def build_open_question_prompt(reply_text: str, poi_context: str | None = None, 
 
 
 def answer_open_question_local(
-    reply_text: str, poi_context: str | None = None, model: str = "qwen3-vl-2b", timeout: int = 125,
+    reply_text: str, poi_context: str | None = None, model: str = LOCAL_LLM_MODEL, timeout: int = 125,
     env_context: str | None = None,
 ) -> str:
     prompt = build_open_question_prompt(reply_text, poi_context=poi_context, env_context=env_context)
@@ -168,6 +173,6 @@ def build_environmental_prompt(rule_message: str) -> str:
     )
 
 
-def generate_environmental_local(rule_message: str, model: str = "qwen3-vl-2b", timeout: int = 20) -> str:
+def generate_environmental_local(rule_message: str, model: str = LOCAL_LLM_MODEL, timeout: int = 20) -> str:
     prompt = build_environmental_prompt(rule_message)
     return call_ollama_generate(prompt, model=model, timeout=timeout)

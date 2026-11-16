@@ -7,6 +7,10 @@ from concurrent.futures import ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FutureTimeoutError
 from datetime import datetime
 
+from dotenv import load_dotenv
+
+load_dotenv()
+
 from flask import Flask, g, has_request_context, jsonify, request
 import requests
 
@@ -757,7 +761,7 @@ def prewarm_caches(cloud_fn=None, local_fn=None, env_cloud_fn=None, env_local_fn
 def _ping_ollama(timeout: float = 1.0) -> bool:
     # 只問Ollama「你活著嗎」（列模型清單），不做任何生成；1秒內沒回就當不在
     try:
-        response = requests.get(RK3588_LLM_URL + "/api/tags", timeout=timeout)
+        response = requests.get(RK3588_LLM_URL + "/health", timeout=timeout)
         return response.status_code == 200
     except Exception:
         return False
@@ -852,7 +856,7 @@ def probe_connectivity_once(http_probe=None, ollama_ping=None) -> dict:
             keep_embedding_warm(timeout=EMBED_TIMEOUT_SECONDS)
         except Exception:
             pass
-        # 2026-10-05修正（第二輪比較 debug #4）：Qwen3-VL-2B 原本只在開機暖一次，閒置超過 keep_alive（30 分鐘）
+        # 2026-10-05修正（第二輪比較 debug #4）：Qwen3-8B 原本只在開機暖一次，閒置超過 keep_alive（30 分鐘）
         # 沒人問問題就會被卸載，之後第一句又要等冷啟動。每 30 秒順便「只載入不生成」地碰一次，計時器就一直重算
         try:
             keep_generate_model_warm()
@@ -886,9 +890,9 @@ def startup_summary(ollama_up: bool | None = None) -> str:
 
 
 def warm_local_models(generate_warm=None, embed_warm=None, ollama_ping=None) -> dict:
-    """開機時把 Qwen3-VL-2B 與 bge-m3 都載進記憶體（2026-10-05 整合③，借自隊友版本的開機暖機）。
+    """開機時把 Qwen3-8B 與 bge-m3 都載進記憶體（2026-10-05 整合③，借自隊友版本的開機暖機）。
 
-    為什麼：斷網 demo 第一句話如果要等 Qwen3-VL-2B 冷啟動 40 秒，3.4 秒的互動預算一定超時、直接退回範本句，
+    為什麼：斷網 demo 第一句話如果要等 Qwen3-8B 冷啟動 40 秒，3.4 秒的互動預算一定超時、直接退回範本句，
     看起來就像「本地 AI 沒用」。先在背景載好，第一句就能 1 秒多回答。Ollama 沒開就什麼都不做。
     """
     generate_warm = generate_warm or warm_generate_model
@@ -904,7 +908,7 @@ def warm_local_models(generate_warm=None, embed_warm=None, ollama_ping=None) -> 
             result[name] = bool(fn())
         except Exception as error:
             print(f"[warmup] {name} 暖機失敗：{type(error).__name__}: {error}")
-    print(f"[warmup] Qwen3-VL-2B={'ok' if result['generate'] else 'fail'} bge-m3={'ok' if result['embed'] else 'fail'} "
+    print(f"[warmup] Qwen3-8B={'ok' if result['generate'] else 'fail'} bge-m3={'ok' if result['embed'] else 'fail'} "
           f"({time.monotonic() - started:.1f}s)")
     return result
 

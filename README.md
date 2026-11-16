@@ -1,6 +1,6 @@
 # AMSC AI 座艙疲勞偵測系統
 
-目前版本使用 RK3588 Qwen3-VL-2B 本地 AI；雲端 AI 已移除。Android 負責語音與前鏡頭取像。
+目前版本使用 RK3588 Qwen3-8B GGUF＋第三方 rk-llama.cpp 本地 AI；雲端 AI 已移除。Android 負責語音與前鏡頭取像。
 一般問答採較完整的繁體中文回覆，警示維持簡短。部署見 `rk3588/README.md`、`rk3588/ANDROID_CAMERA.md`，APK 建置見 `rk3588/BUILD_ANDROID.md`。
 
 

@@ -1,71 +1,78 @@
-# RK3588 本地 LLM 替換
+# RK3588：Qwen3-8B + 第三方 rk-llama.cpp
 
-此版本僅替換文字生成：Ollama Gemma → Qengineering Qwen3-VL-2B-NPU。
-BGE-M3 向量服務仍使用 localhost:11434，意圖分類器、視覺、雲端、Android 均保留。
-既有 call_ollama 等函式名稱保留，避免修改呼叫端；實際生成改連 RK3588_LLM_URL（預設 http://127.0.0.1:8088）。
-目前只接文字輸入，沒有新增看圖功能。
+本地文字生成從 Qwen3-VL-2B RKLLM 改為 Qwen3-8B GGUF，直接連 llama-server 的 `/v1/chat/completions`。
+無雲端 AI。Android 相機、語音、Flask、MediaPipe、BGE-M3 及意圖分類維持原本設計。
+BGE-M3 仍透過 localhost:11434 的 Ollama 提供向量，與這次替換的文字生成服務分開。
 
-## 在 RK3588 Ubuntu 編譯
+## 引擎與模型
 
-```bash
-sudo apt install cmake g++ pkg-config libopencv-dev
-cd ~/amsc-hackathon-cabin-ai
-cmake -S rk3588 -B rk3588/build
-cmake --build rk3588/build -j2
-```
+- 第三方 NPU 後端：https://github.com/invisiofficial/rk-llama.cpp ，分支 `rknpu2`。
+- 預設固定 commit：`e1862168d04f13a9e61826a4167e8be032eedbd9`。
+- 模型：https://huggingface.co/Qwen/Qwen3-8B-GGUF ，`Qwen3-8B-Q8_0.gguf`，約 8.71GB。
+- Q8_0 是該 NPU 後端支援的格式；不預設使用 Q4_K_M，以免無法利用 NPU。
+- 此處的 8B 指 Qwen3-8B 文字模型，不是 Qwen3-VL。
 
-附帶的 Qengineering 原始碼版本：8e76ac18729babf3bfcbb549239063c625406f72。
-來源：https://github.com/Qengineering/Qwen3-VL-2B-NPU
-保留其 LICENSE。使用專案內附函式庫，不需要覆蓋 /usr/local/lib。
-上游說明要求 RKLLM Runtime 1.2.3、RKNPU driver 0.9.8，請先核對板端相容性；不要直接降級現有驅動。
+16GB 板子仍需為 NPU 工作緩衝、KV cache、視覺和向量模型保留記憶體。檔案大小不是總記憶體需求，
+目前未在板上驗證所有服務同時運行的峰值；若不足，先停其他工作或減少上下文，再評估其他量化版本。
+不保證第三方 NPU 後端比 CPU 更快或與原始模型有相同精度，需用實際任務驗證。
 
-## 下載上游指定的配套模型（約 2.3GB，尚未隨專案下載）
+## 1. 在 RK3588 建置
 
-```bash
-cd ~/amsc-hackathon-cabin-ai/rk3588/Qwen3-VL-2B-NPU/models
-wget -c https://storage.qengineering.eu/qwen3-vl-2b-instruct_w8a8_rk3588.rkllm
-wget -c https://storage.qengineering.eu/qwen3-vl-2b-vision_rk3588.rknn
-```
-
-上游 LoadModel 會初始化兩個模型，因此即使僅輸入文字也需要視覺編碼器檔案。
-
-## 啟動
-
-在 RK3588 第一個終端執行（常駐服務，預設輸出 768 tokens、上下文 2048）：
+需要 64 位元 Ubuntu、廠商 RKNPU 驅動與裝置存取權限。腳本不更換核心或驅動。
 
 ```bash
 cd ~/amsc-hackathon-cabin-ai
+bash rk3588/setup_llama.sh
+```
+
+下載並編譯的來源保存在 `rk3588/third_party/rk-llama.cpp`，不提交到 Git。
+需要換用另一個相容 fork 時，同時設定 `LLAMA_CPP_REPO`、`LLAMA_CPP_REF`，並使用不同的 `LLAMA_CPP_DIR`。
+
+## 2. 下載模型
+
+```bash
+bash rk3588/download_model.sh
+```
+
+預設存到 `~/models/Qwen3-8B/Qwen3-8B-Q8_0.gguf`。
+可在有網路的筆電下載再複製到板上；不需要重新轉成 RKLLM/RKNN。
+
+## 3. 啟動模型服務
+
+```bash
 python3 rk3588/server.py
 ```
 
-模型載入完成後才開始監聽。第二個終端使用原專案的 Python 環境啟動：
-
-```bash
-cd ~/amsc-hackathon-cabin-ai
-export RK3588_LLM_URL=http://127.0.0.1:8088
-python -m brain2.app
-```
-
-BGE-M3 的 Ollama 服務仍需另行啟動。模型狀態探測與 LLM 暖機已改接 8088；其餘原本操作不變。
-若判斷端留在另一台電腦，可用 `python3 rk3588/server.py --host 0.0.0.0`，
-並於判斷端設定 `RK3588_LLM_URL=http://板子IP:8088`。此服務沒有驗證，只在可信區網使用。
-
-測試：
+預設只監聽 `127.0.0.1:8088`、單一推論槽、上下文 2048、輸出上限 768 tokens、四條 CPU 執行緒。
+啟用 `RKNPU_HYBRID=W8A8_STANDARD`，並檢查引擎可列出 RKNPU 裝置；NPU 是否實際工作仍需看板端日誌與量測。
+關閉 Qwen3 思考模式，回覆直接提供最終答案。
 
 ```bash
 curl http://127.0.0.1:8088/health
-curl http://127.0.0.1:8088/api/generate -H 'Content-Type: application/json' \
-  -d '{"model":"qwen3-vl-2b","prompt":"用一句繁體中文提醒駕駛休息","stream":false}'
+curl http://127.0.0.1:8088/v1/chat/completions \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"Qwen3-8B","messages":[{"role":"user","content":"請用繁體中文介紹疲勞駕駛的預防方式"}],"max_tokens":256,"stream":false,"chat_template_kwargs":{"enable_thinking":false}}'
 ```
 
-服務將 NPU 請求序列化，忙碌時回 503，由原本備援流程處理。原專案時間預算未修改；
-若板端推論比原本預算慢，原程式可能仍顯示固定範本，需板端測量後再另行決定是否調整。
-推論超過服務的 180 秒保護時間會停止 worker，需重新啟動服務。
-`keep_alive` 在此介面代表常駐模型的健康檢查；Ollama 的逐次生成 options 不套用，
-token 上限改由服務啟動參數 --max-new-tokens 設定。
+## 4. 啟動原判斷端
+
+在原本 Python 環境中：
+
+```bash
+export RK3588_LLM_URL=http://127.0.0.1:8088
+export LOCAL_LLM_MODEL=Qwen3-8B
+python -m brain2.app
+```
+
+伺服器與 Flask 可在同一塊 RK3588 上。若分開主機，使用 `server.py --host 0.0.0.0`，
+並把 `RK3588_LLM_URL` 設成板子的 IP；僅在可信區網使用，服務未設定登入驗證。
+Python 函式舊名稱 `call_ollama_generate` 保留給既有呼叫端，實際走 llama.cpp，沒有再呼叫 Ollama 生成。
+模型常駐由 llama-server 管理；定期保溫改為 `/health`，不再傳送 Ollama 的 keep_alive。
+
+一般問答等待預算仍為 120 秒、短警示仍為原本的短句。8B 較慢時有可能逾時回到範本，實際板端速度需量測。
+Android APK 與後端 URL 不必因模型替換而修改；App 仍透過 Flask 的 5001 埠，影像走 5002 埠。
 
 ## 驗證範圍
 
-筆電上檢查 Python 語法與模擬 HTTP 協定；尚未在 RK3588 上編譯或實測 NPU 推論。
-
-目前版本已移除雲端 AI（Gemini SDK 與金鑰需求）；地圖、天氣等非 AI 網路資料保留。開放問答最多等待 120 秒，Android 對話區可捲動閱讀完整回覆；短警示仍維持原本字數限制。
+已測試 HTTP 請求與回應解析、健康檢查、空回應／異常回應處理、啟動參數及純本地生成流程。
+尚未連入 RK3588，未完成板端編譯、模型載入、NPU 推論與記憶體壓力測試。
