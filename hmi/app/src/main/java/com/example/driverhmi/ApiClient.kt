@@ -1,5 +1,10 @@
 package com.example.driverhmi
 
+import android.content.Context
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 import retrofit2.Retrofit
@@ -173,18 +178,15 @@ interface ApiService {
 
 object ApiClient {
 
-    // 2026-10-03修改（導航）：不再寫死在程式裡。
-    // 值來自 BuildConfig.BRAIN2_BASE_URL，由 secrets-gradle-plugin 在編譯時從 local.properties 的
-    // BRAIN2_BASE_URL 讀入；沒設定就退回 local.defaults.properties 的 http://10.0.2.2:5001/（模擬器）。
-    // 真平板只要改 local.properties 的 IP 再重新編譯，不用動程式碼。
-    // normalizeBaseUrl：Retrofit 的網址一定要以 / 結尾，使用者漏打會直接崩潰，所以這裡補上
-    val BASE_URL: String = normalizeBaseUrl(BuildConfig.BRAIN2_BASE_URL)
+    private const val PREFS_NAME = "driver_hmi_prefs"
+    private const val KEY_BASE_URL = "brain2_base_url"
 
+    // 編譯時預設網址：來自 local.properties 的 BRAIN2_BASE_URL（沒設定就退回 local.defaults.properties 的模擬器位址）
+    val defaultBaseUrl: String = normalizeBaseUrl(BuildConfig.BRAIN2_BASE_URL)
 
-    val api: ApiService by lazy {
-
-        // 2026-10-02新增：/status 一秒輪詢一次，連不到時要快點失敗（3 秒）而不是卡 10 秒以上；/respond 可能等雲端回答，給 30 秒
-        val okHttpClient = OkHttpClient.Builder()
+    // 2026-10-02新增：/status 一秒輪詢一次，連不到時要快點失敗（3 秒）而不是卡 10 秒以上；/respond 可能等本地 AI 回答，給 150 秒
+    private val okHttpClient: OkHttpClient by lazy {
+        OkHttpClient.Builder()
             .connectTimeout(3, TimeUnit.SECONDS)
             .readTimeout(3, TimeUnit.SECONDS)
             .addInterceptor { chain ->
@@ -192,25 +194,76 @@ object ApiClient {
                 chain.withReadTimeout(seconds, TimeUnit.SECONDS).proceed(chain.request())
             }
             .build()
-
-        Retrofit.Builder()
-
-            // FastAPI 的基本網址
-            .baseUrl(BASE_URL)
-
-            // 套用上面設定好逾時的 OkHttp
-            .client(okHttpClient)
-
-            // 把 JSON 自動轉成 Kotlin StatusResponse
-            .addConverterFactory(
-                GsonConverterFactory.create()
-            )
-
-            .build()
-
-            // 建立 ApiService
-            .create(ApiService::class.java)
     }
+
+    @Volatile
+    private var currentBaseUrl: String = defaultBaseUrl
+
+    private val _baseUrlFlow = MutableStateFlow(defaultBaseUrl)
+    val baseUrlFlow: StateFlow<String> = _baseUrlFlow.asStateFlow()
+
+    @Volatile
+    private var currentApi: ApiService? = null
+
+    val BASE_URL: String
+        get() = currentBaseUrl
+
+    val api: ApiService
+        get() = currentApi ?: synchronized(this) {
+            currentApi ?: createApiService(currentBaseUrl).also { currentApi = it }
+        }
+
+    /** App 啟動時載入先前於介面儲存的伺服器 IP；若無則使用編譯預設值。 */
+    fun init(context: Context) {
+        val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val saved = prefs.getString(KEY_BASE_URL, null)
+        val resolved = saved?.let { parseBackendUrl(it) } ?: defaultBaseUrl
+        applyBaseUrl(resolved)
+    }
+
+    /**
+     * 驗證、儲存並即時套用新的後端 IP／網址。
+     * 成功回傳正規化後的網址；格式無效回傳 null（不變更現有設定）。
+     */
+    fun updateBaseUrl(context: Context, rawInput: String): String? {
+        val parsed = parseBackendUrl(rawInput) ?: return null
+        context.applicationContext
+            .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putString(KEY_BASE_URL, parsed)
+            .apply()
+        applyBaseUrl(parsed)
+        return parsed
+    }
+
+    /** 清除介面自訂 IP，還原成編譯預設值。 */
+    fun resetBaseUrl(context: Context): String {
+        context.applicationContext
+            .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .remove(KEY_BASE_URL)
+            .apply()
+        applyBaseUrl(defaultBaseUrl)
+        return defaultBaseUrl
+    }
+
+    private fun applyBaseUrl(url: String) {
+        synchronized(this) {
+            if (currentBaseUrl != url || currentApi == null) {
+                currentBaseUrl = url
+                currentApi = createApiService(url)
+                _baseUrlFlow.value = url
+            }
+        }
+    }
+
+    private fun createApiService(baseUrl: String): ApiService =
+        Retrofit.Builder()
+            .baseUrl(baseUrl)
+            .client(okHttpClient)
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+            .create(ApiService::class.java)
 }
 
 
@@ -222,5 +275,74 @@ fun normalizeBaseUrl(raw: String): String {
     return if (trimmed.endsWith("/")) trimmed else "$trimmed/"
 }
 
+/**
+ * 解析使用者在介面輸入的 IP 或網址：
+ * - "192.168.1.50" -> "http://192.168.1.50:5001/"
+ * - "192.168.1.50:8080" -> "http://192.168.1.50:8080/"
+ * - "http://192.168.1.50:5001" -> "http://192.168.1.50:5001/"
+ * - 格式無效或空白 -> null
+ */
+fun parseBackendUrl(raw: String, defaultPort: Int = DEFAULT_BRAIN2_PORT): String? {
+    val trimmed = raw.trim()
+    if (trimmed.isEmpty() || trimmed.any { it.isWhitespace() }) return null
+
+    val hasHttpScheme = trimmed.startsWith("http://", ignoreCase = true) ||
+        trimmed.startsWith("https://", ignoreCase = true)
+
+    val candidate = if (hasHttpScheme) {
+        trimmed
+    } else {
+        if (trimmed.contains("://")) return null
+        val slashIndex = trimmed.indexOf('/')
+        val authority = if (slashIndex >= 0) trimmed.substring(0, slashIndex) else trimmed
+        val pathPart = if (slashIndex >= 0) trimmed.substring(slashIndex) else ""
+        if (authority.isEmpty()) return null
+
+        val hasPort = if (authority.startsWith("[")) {
+            val closing = authority.indexOf(']')
+            closing >= 0 && closing + 1 < authority.length && authority[closing + 1] == ':'
+        } else {
+            authority.contains(':')
+        }
+        val authorityWithPort = if (hasPort) authority else "$authority:$defaultPort"
+        "http://$authorityWithPort$pathPart"
+    }
+
+    val httpUrl = candidate.toHttpUrlOrNull() ?: return null
+    if (httpUrl.scheme != "http" && httpUrl.scheme != "https") return null
+    if (httpUrl.host.isBlank()) return null
+
+    val cleaned = httpUrl.newBuilder()
+        .query(null)
+        .fragment(null)
+        .build()
+        .toString()
+    return normalizeBaseUrl(cleaned)
+}
+
+/** 依目前判斷端網址推導相機接收端點（同主機、預設埠 5002）。 */
+fun deriveCameraEndpoint(baseUrl: String, cameraPort: Int = DEFAULT_CAMERA_PORT): String? {
+    val httpUrl = baseUrl.toHttpUrlOrNull() ?: return null
+    return httpUrl.newBuilder()
+        .port(cameraPort)
+        .encodedPath("/camera/frame")
+        .query(null)
+        .fragment(null)
+        .build()
+        .toString()
+}
+
+/** 簡短顯示在頂部連線列的 IP／主機字串（例如 192.168.1.50:5001）。 */
+fun formatBaseUrlShort(baseUrl: String): String {
+    val trimmed = baseUrl.trim().removeSuffix("/")
+    return if (trimmed.startsWith("http://", ignoreCase = true)) {
+        trimmed.substring("http://".length)
+    } else {
+        trimmed
+    }
+}
+
 // 模擬器眼中的開發機；與 local.defaults.properties 的預設值一致
 const val DEFAULT_BASE_URL = "http://10.0.2.2:5001/"
+const val DEFAULT_BRAIN2_PORT = 5001
+const val DEFAULT_CAMERA_PORT = 5002

@@ -1,6 +1,8 @@
 package com.example.driverhmi
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -12,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -134,6 +137,8 @@ fun ConnectionPanel(
     banner: String?,
     // 2026-10-03新增（下載即用，審查 M-2）：後端 poi_fallback_active＝true 時顯示「地圖：備援資料」小字（休息站改用離線種子資料）
     poiFallback: Boolean = false,
+    serverUrl: String? = null,
+    onServerUrlClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     Row(
@@ -154,6 +159,24 @@ fun ConnectionPanel(
             StatusDot(state.localLlm, "本地 AI")
             StatusDot(state.gps, "GPS ${state.gpsLabel}")
             StatusDot(state.network, state.networkLabel)
+            if (serverUrl != null && onServerUrlClick != null) {
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color(0xFF16243D))
+                        .border(1.dp, Color(0xFF2B4368), RoundedCornerShape(12.dp))
+                        .clickable(onClick = onServerUrlClick)
+                        .padding(horizontal = 10.dp, vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "IP: ${formatBaseUrlShort(serverUrl)} ✎",
+                        color = Color(0xFF93C5FD),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+            }
         }
 
         if (poiFallback) {

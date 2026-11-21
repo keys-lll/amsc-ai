@@ -37,21 +37,22 @@ import java.util.concurrent.atomic.AtomicBoolean
 fun AndroidCameraControl(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
+    val baseUrl by ApiClient.baseUrlFlow.collectAsState()
     var enabled by remember { mutableStateOf(false) }
     var state by remember { mutableStateOf("相機未啟用") }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         enabled = granted
         state = if (granted) "相機啟動中" else "未授權相機"
     }
-    DisposableEffect(enabled, owner) {
+    DisposableEffect(enabled, owner, baseUrl) {
         if (!enabled) return@DisposableEffect onDispose { }
         val executor = Executors.newSingleThreadExecutor()
         val client = OkHttpClient.Builder().connectTimeout(2, TimeUnit.SECONDS)
             .readTimeout(2, TimeUnit.SECONDS).writeTimeout(2, TimeUnit.SECONDS)
             .callTimeout(3, TimeUnit.SECONDS).build()
         // Camera receiver runs next to brain1, on the same host as brain2 by default.
-        val endpoint = ApiClient.BASE_URL.toHttpUrl().newBuilder()
-            .port(5002).encodedPath("/camera/frame").query(null).build()
+        val endpoint = baseUrl.toHttpUrl().newBuilder()
+            .port(DEFAULT_CAMERA_PORT).encodedPath("/camera/frame").query(null).build()
         val analysis = ImageAnalysis.Builder()
             .setTargetResolution(android.util.Size(640, 480))
             .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build()

@@ -88,6 +88,9 @@ class MainActivity : ComponentActivity() {
         // 用 window flag 而不用 WAKE_LOCK：不需額外權限，且 Activity 離開前景時系統自動還原，不會耗電
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
+        // 載入介面先前儲存的後端伺服器 IP（若無則維持編譯預設值）
+        ApiClient.init(applicationContext)
+
         setContent {
             androidx.compose.foundation.layout.Box {
                 CockpitLayout()
@@ -1143,13 +1146,53 @@ fun CockpitLayout() {
         else -> gaugeAdvice(status?.fatigue_index ?: 0, currentGaugeState, status?.time_period, status?.weather)
     }
 
+    val currentServerUrl by ApiClient.baseUrlFlow.collectAsState()
+    var showServerIpDialog by remember {
+        mutableStateOf(false)
+    }
+
     // 2026-10-02新增（設計文件§4.1）：最外層改 Column，連線面板置頂橫跨三區
     Column(modifier = Modifier.fillMaxSize()) {
         ConnectionPanel(
             state = connectionState,
             banner = cloudBanner,
-            poiFallback = status?.poi_fallback_active == true
+            poiFallback = status?.poi_fallback_active == true,
+            serverUrl = currentServerUrl,
+            onServerUrlClick = { showServerIpDialog = true }
         )
+
+        if (showServerIpDialog) {
+            ServerIpDialog(
+                currentUrl = currentServerUrl,
+                defaultUrl = ApiClient.defaultBaseUrl,
+                onDismiss = { showServerIpDialog = false },
+                onConfirm = { input ->
+                    val saved = ApiClient.updateBaseUrl(context, input)
+                    if (saved != null) {
+                        showServerIpDialog = false
+                        status = null
+                        connectionError = false
+                        Toast.makeText(
+                            context,
+                            "已切換伺服器：${formatBaseUrlShort(saved)}",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                    saved
+                },
+                onReset = {
+                    val reset = ApiClient.resetBaseUrl(context)
+                    showServerIpDialog = false
+                    status = null
+                    connectionError = false
+                    Toast.makeText(
+                        context,
+                        "已重設為預設伺服器：${formatBaseUrlShort(reset)}",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            )
+        }
 
         // 2026-10-06改：「取消導航」按鈕移到中控地圖右下角（CenterConsoleContent），
         // 原本在這裡的整排紅色大按鈕會把駕駛面板往下擠、對話輸入框被切掉（版面已改成不捲動）
