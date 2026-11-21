@@ -1,3 +1,4 @@
+import json
 import re
 import os
 import requests
@@ -79,6 +80,26 @@ def call_ollama_generate(prompt: str, model: str = LOCAL_LLM_MODEL, timeout: int
     text = response.json()["response"].strip()
     text = re.sub(r"[\s]*[（(][^（()）]{1,8}(腔|語氣|口語|口吻)[^（()）]{0,4}[)）]\s*$", "", text).strip()
     return text
+
+
+def call_ollama_generate_stream(prompt: str, model: str = LOCAL_LLM_MODEL, timeout: int = 125):
+    """Stream text chunks from the RK3588 Qwen adapter (NDJSON / Ollama stream format)."""
+    with requests.post(
+        f"{RK3588_LLM_URL}/api/generate",
+        json={"model": model, "prompt": prompt, "stream": True, "think": False, "keep_alive": OLLAMA_KEEP_ALIVE},
+        stream=True,
+        timeout=(5, timeout),
+    ) as response:
+        response.raise_for_status()
+        for raw_line in response.iter_lines(decode_unicode=True):
+            if not raw_line:
+                continue
+            payload = json.loads(raw_line)
+            chunk = payload.get("response") or ""
+            if chunk:
+                yield chunk
+            if payload.get("done"):
+                break
 
 
 def keep_generate_model_warm(model: str = LOCAL_LLM_MODEL, timeout: int = 10) -> bool:
@@ -168,6 +189,14 @@ def answer_open_question_local(
 ) -> str:
     prompt = build_open_question_prompt(reply_text, poi_context=poi_context, env_context=env_context)
     return call_ollama_generate(prompt, model=model, timeout=timeout)
+
+
+def answer_open_question_local_stream(
+    reply_text: str, poi_context: str | None = None, model: str = LOCAL_LLM_MODEL, timeout: int = 125,
+    env_context: str | None = None,
+):
+    prompt = build_open_question_prompt(reply_text, poi_context=poi_context, env_context=env_context)
+    yield from call_ollama_generate_stream(prompt, model=model, timeout=timeout)
 
 
 def build_environmental_prompt(rule_message: str) -> str:

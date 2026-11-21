@@ -52,8 +52,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.Image
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -415,7 +417,7 @@ fun CockpitLayout() {
             object : UtteranceProgressListener() {
                 override fun onStart(utteranceId: String?) {
                     mainHandler.post {
-                        if (utteranceId != null && utteranceId == voiceRuntime.currentUtteranceId) {
+                        if (utteranceId != null && (utteranceId == voiceRuntime.currentUtteranceId || utteranceId.startsWith("stream-"))) {
                             conversationHint = "AI 正在語音回覆…"
                         }
                     }
@@ -437,6 +439,9 @@ fun CockpitLayout() {
                 // 唸完或唸失敗都要往下走（失敗不能讓流程卡住）；binder 執行緒 → 切到主執行緒再碰狀態
                 private fun finishUtterance(utteranceId: String?, failed: Boolean) {
                     mainHandler.post {
+                        if (utteranceId != null && utteranceId.startsWith("stream-")) {
+                            voiceRuntime.completedStreamUtterances.add(utteranceId)
+                        }
                         // 2026-10-03新增（必修3）：「好，我查一下」唸完只需清掉旗標，絕不能當成流程的 SpeakDone
                         // （它的 id 本來就不等於 currentUtteranceId，下面的判斷也會擋掉；這裡明確處理讓意圖清楚）
                         if (utteranceId != null && utteranceId == voiceRuntime.ackUtteranceId) {
@@ -777,15 +782,71 @@ fun CockpitLayout() {
 
         try {
             val sentAt = System.currentTimeMillis() // 2026-10-06新增：量「送出 → 收到回覆」的秒數給 AI 狀態列
-            val response = ApiClient.api.respond(
+            val streamedText = StringBuilder()
+            val speechBuffer = StreamSpeechBuffer()
+            var streamedAnyDelta = false
+            var streamSpokenAny = false
+            var lastStreamUtteranceId: String? = null
+            voiceRuntime.completedStreamUtterances.clear()
+
+            fun enqueueStreamSentence(sentence: String): String? {
+                val speechText = sentence.toSpeechText()
+                val engine = textToSpeech
+                if (!isTextToSpeechReady || engine == null || speechText.isBlank()) return null
+                voiceRuntime.utteranceCounter += 1
+                val id = "stream-${voiceRuntime.utteranceCounter}"
+                val queueMode = if (!streamSpokenAny && voiceRuntime.ackUtteranceId == null) {
+                    TextToSpeech.QUEUE_FLUSH
+                } else {
+                    TextToSpeech.QUEUE_ADD
+                }
+                voiceRuntime.ackUtteranceId = null
+                val result = engine.speak(speechText, queueMode, null, id)
+                return if (result == TextToSpeech.ERROR) null else id
+            }
+
+            val response = ApiClient.streamRespond(
                 RespondRequest(
                     reply = reply,
                     lat = currentLatitude,
                     lon = currentLongitude
                 )
-            )
+            ) { delta ->
+                withContext(Dispatchers.Main) {
+                    if (voiceFlow.currentEpisode != episodeAtSend) return@withContext
+                    if (!streamedAnyDelta) {
+                        voiceRuntime.ackPending?.let { mainHandler.removeCallbacks(it) }
+                        voiceRuntime.ackPending = null
+                    }
+                    streamedText.append(delta)
+                    val partial = streamedText.toString()
+                    conversationReply = partial
+                    conversationReplyError = false
+                    conversationSource = "local"
+                    conversationHint = "小安回覆中…"
+                    chatLog = updateStreamingChat(chatLog, partial, started = streamedAnyDelta)
+                    streamedAnyDelta = true
+                    for (sentence in speechBuffer.append(delta)) {
+                        enqueueStreamSentence(sentence)?.let { id ->
+                            streamSpokenAny = true
+                            lastStreamUtteranceId = id
+                        }
+                    }
+                }
+            }
             if (voiceFlow.currentEpisode != episodeAtSend) {
                 return // 已被新 episode 取代，這則舊回覆作廢
+            }
+            if (streamedAnyDelta) {
+                speechBuffer.flush()?.let { tail ->
+                    enqueueStreamSentence(tail)?.let { id ->
+                        streamSpokenAny = true
+                        lastStreamUtteranceId = id
+                    }
+                }
+                chatLog = updateStreamingChat(chatLog, response.message, started = true)
+                voiceRuntime.streamAlreadyHandled = true
+                voiceRuntime.streamFinalUtteranceId = lastStreamUtteranceId
             }
             conversationReply = response.message
             conversationReplyError = false
@@ -926,6 +987,19 @@ fun CockpitLayout() {
                     // 2026-10-18新增：要開口了（回覆或新警示），還沒唸出口的「好，我查一下」就不用唸了
                     voiceRuntime.ackPending?.let { mainHandler.removeCallbacks(it) }
                     voiceRuntime.ackPending = null
+                    if (voiceRuntime.streamAlreadyHandled) {
+                        // 串流回覆已即時更新 chatLog 並分段排進 TTS；這裡只接手等待最後一句唸完再發 SpeakDone
+                        voiceRuntime.streamAlreadyHandled = false
+                        val finalId = voiceRuntime.streamFinalUtteranceId
+                        voiceRuntime.streamFinalUtteranceId = null
+                        if (finalId != null && finalId !in voiceRuntime.completedStreamUtterances) {
+                            voiceRuntime.currentUtteranceId = finalId
+                        } else {
+                            voiceRuntime.currentUtteranceId = null
+                            mainHandler.post { dispatchHolder.fn(VoiceEvent.SpeakDone) }
+                        }
+                        continue
+                    }
                     // 2026-10-18新增：所有唸出聲的句子都經過這裡，所以在這裡記「小安：…」最不會漏
                     if (action.text.isNotBlank()) chatLog = appendChat(chatLog, ChatLine("小安", action.text))
                     val speechText = action.text.toSpeechText()
@@ -1034,6 +1108,9 @@ fun CockpitLayout() {
                     // 讓被打斷的 utterance 之後的 callback 全部對不上 id 而被忽略
                     voiceRuntime.currentUtteranceId = null
                     voiceRuntime.ackUtteranceId = null
+                    voiceRuntime.streamAlreadyHandled = false
+                    voiceRuntime.streamFinalUtteranceId = null
+                    voiceRuntime.completedStreamUtterances.clear()
                     voiceRuntime.ackPending?.let { mainHandler.removeCallbacks(it) }  // 2026-10-18新增
                     voiceRuntime.ackPending = null
                     speechRecognizer.cancel()
@@ -2270,6 +2347,10 @@ class VoiceRuntime {
     var standbyActive: Boolean = false
     // 待命辨識結束（沒聲音、錯誤）後排程「再聽一次」的工作，停待命時要拔掉
     var standbyRestart: Runnable? = null
+    // 串流回覆：已由串流流程即時更新對話卡片並分段送 TTS 的旗標與最後一句 utteranceId
+    var streamAlreadyHandled: Boolean = false
+    var streamFinalUtteranceId: String? = null
+    val completedStreamUtterances: MutableSet<String> = mutableSetOf()
 }
 
 /** 2026-10-06新增：駕駛「說了一句」是怎麼來的：正式語音辨識／喚醒詞後的指令／文字框 */

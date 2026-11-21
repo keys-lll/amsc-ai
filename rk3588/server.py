@@ -1,5 +1,6 @@
 """Text-only HTTP adapter for the bundled Qengineering Qwen3.5-2B native RK3588 worker."""
 import argparse
+import codecs
 import json
 import os
 import queue
@@ -60,6 +61,48 @@ class Worker:
         finally:
             self.lock.release()
 
+    def ask_stream(self, prompt):
+        """Stream decoded UTF-8 text chunks as tokens arrive from the native worker."""
+        if not self.lock.acquire(blocking=False):
+            raise RuntimeError('NPU busy')
+        try:
+            if not self.ready():
+                raise RuntimeError('Native worker stopped; restart the service')
+            self.process.stdin.write('STREAM ' + prompt.encode('utf-8').hex() + '\n')
+            self.process.stdin.flush()
+            decoder = codecs.getincrementaldecoder('utf-8')('replace')
+            emitted = False
+            while True:
+                try:
+                    result = self.lines.get(timeout=self.timeout)
+                except queue.Empty:
+                    self.close()
+                    raise RuntimeError('Inference timed out; restart the service')
+                if result.startswith('TOK '):
+                    chunk = decoder.decode(bytes.fromhex(result[4:]), final=False)
+                    if chunk:
+                        emitted = True
+                        yield chunk
+                elif result == 'DONE':
+                    tail = decoder.decode(b'', final=True)
+                    if tail:
+                        emitted = True
+                        yield tail
+                    if not emitted:
+                        raise RuntimeError('Model returned an empty answer')
+                    return
+                elif result.startswith('OK '):
+                    # Backwards compatibility with an older non-streaming worker binary.
+                    answer = bytes.fromhex(result[3:]).decode('utf-8').strip()
+                    if not answer:
+                        raise RuntimeError('Model returned an empty answer')
+                    yield answer
+                    return
+                else:
+                    raise RuntimeError('Native inference failed')
+        finally:
+            self.lock.release()
+
 
 def handler_for(worker):
     class Handler(BaseHTTPRequestHandler):
@@ -98,6 +141,35 @@ def handler_for(worker):
                 if not worker.ready():
                     return self.reply(503, {'error': 'Worker stopped'})
                 # Native worker stays resident; keep_alive requests need no generation.
+                if bool(data.get('stream', False)) and prompt:
+                    gen = worker.ask_stream(prompt)
+                    try:
+                        first_chunk = next(gen)
+                    except StopIteration:
+                        return self.reply(503, {'error': 'Model returned an empty answer'})
+                    self.close_connection = True
+                    self.send_response(200)
+                    self.send_header('Content-Type', 'application/x-ndjson; charset=utf-8')
+                    self.send_header('Cache-Control', 'no-cache')
+                    self.end_headers()
+                    try:
+                        def _emit(chunk, done=False):
+                            line = json.dumps(
+                                {'model': 'qwen3.5-2b', 'response': chunk, 'done': done},
+                                ensure_ascii=False,
+                            ) + '\n'
+                            self.wfile.write(line.encode('utf-8'))
+                            self.wfile.flush()
+
+                        _emit(first_chunk, done=False)
+                        for chunk in gen:
+                            _emit(chunk, done=False)
+                        _emit('', done=True)
+                    except (BrokenPipeError, ConnectionResetError):
+                        pass
+                    finally:
+                        gen.close()
+                    return
                 text = worker.ask(prompt) if prompt else ''
                 self.reply(200, {'model': 'qwen3.5-2b', 'response': text, 'done': True})
             except (ValueError, TypeError, AttributeError):

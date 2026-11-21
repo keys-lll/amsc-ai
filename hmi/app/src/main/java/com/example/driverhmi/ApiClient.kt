@@ -1,11 +1,20 @@
 package com.example.driverhmi
 
 import android.content.Context
+import com.google.gson.Gson
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.IOException
 import java.util.concurrent.TimeUnit
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
@@ -184,17 +193,20 @@ object ApiClient {
     // 編譯時預設網址：來自 local.properties 的 BRAIN2_BASE_URL（沒設定就退回 local.defaults.properties 的模擬器位址）
     val defaultBaseUrl: String = normalizeBaseUrl(BuildConfig.BRAIN2_BASE_URL)
 
-    // 2026-10-02新增：/status 一秒輪詢一次，連不到時要快點失敗（3 秒）而不是卡 10 秒以上；/respond 可能等本地 AI 回答，給 150 秒
+    // 2026-10-02新增：/status 一秒輪詢一次，連不到時要快點失敗（3 秒）而不是卡 10 秒以上；/respond（含串流）可能等本地 AI 回答，給 150 秒
     private val okHttpClient: OkHttpClient by lazy {
         OkHttpClient.Builder()
             .connectTimeout(3, TimeUnit.SECONDS)
             .readTimeout(3, TimeUnit.SECONDS)
             .addInterceptor { chain ->
-                val seconds = if (chain.request().url.encodedPath.endsWith("/respond")) 150 else 3
+                val path = chain.request().url.encodedPath
+                val seconds = if (path.endsWith("/respond") || path.endsWith("/respond/stream")) 150 else 3
                 chain.withReadTimeout(seconds, TimeUnit.SECONDS).proceed(chain.request())
             }
             .build()
     }
+
+    private val gson = Gson()
 
     @Volatile
     private var currentBaseUrl: String = defaultBaseUrl
@@ -264,6 +276,78 @@ object ApiClient {
             .addConverterFactory(GsonConverterFactory.create())
             .build()
             .create(ApiService::class.java)
+
+    /**
+     * 串流呼叫 POST /respond/stream：每收到一段文字立刻透過 onDelta 回呼，最後回傳完整 RespondResponse。
+     * 若後端為舊版（回 404），自動退回既有的 POST /respond。
+     */
+    suspend fun streamRespond(
+        request: RespondRequest,
+        onDelta: suspend (String) -> Unit
+    ): RespondResponse {
+        val url = "${BASE_URL}respond/stream"
+        val jsonBody = gson.toJson(request).toRequestBody("application/json; charset=utf-8".toMediaType())
+        val httpRequest = Request.Builder()
+            .url(url)
+            .post(jsonBody)
+            .header("Accept", "application/x-ndjson")
+            .build()
+
+        var fallbackToLegacy = false
+        val streamedResult = withContext(Dispatchers.IO) {
+            val call = okHttpClient.newCall(httpRequest)
+            try {
+                call.execute().use { response ->
+                    if (response.code == 404) {
+                        fallbackToLegacy = true
+                        return@withContext null
+                    }
+                    if (!response.isSuccessful) {
+                        throw IOException("HTTP ${response.code}")
+                    }
+                    val body = response.body ?: throw IOException("Empty stream body")
+                    val accumulated = StringBuilder()
+                    var doneResponse: RespondResponse? = null
+                    body.byteStream().bufferedReader(Charsets.UTF_8).use { reader ->
+                        while (true) {
+                            currentCoroutineContext().ensureActive()
+                            val line = reader.readLine() ?: break
+                            when (val event = parseRespondStreamLine(line, gson)) {
+                                is RespondStreamEvent.Delta -> {
+                                    accumulated.append(event.text)
+                                    onDelta(event.text)
+                                }
+                                is RespondStreamEvent.Done -> {
+                                    doneResponse = event.response
+                                    break
+                                }
+                                null -> Unit
+                            }
+                        }
+                    }
+                    doneResponse ?: if (accumulated.isNotEmpty()) {
+                        RespondResponse(
+                            message = accumulated.toString().trim(),
+                            alert_sound = false,
+                            conversation_over = false,
+                            intent = "question",
+                            source = "local"
+                        )
+                    } else {
+                        throw IOException("Stream ended without response")
+                    }
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                call.cancel()
+                throw e
+            }
+        }
+        return if (fallbackToLegacy) {
+            api.respond(request)
+        } else {
+            streamedResult ?: throw IOException("Empty response")
+        }
+    }
 }
 
 

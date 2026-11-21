@@ -76,7 +76,10 @@ int RK35llm::InstanceCallback(RKLLMResult *result, LLMCallState state)
     }
     else if (state == RKLLM_RUN_NORMAL) {
         if(!Silence) printf("%s", result->text);
-        if (result && result->text) responseBuffer_ += result->text;
+        if (result && result->text) {
+            responseBuffer_ += result->text;
+            if (tokenCallback_) tokenCallback_(result->text);
+        }
     }
     return 0;
 }
@@ -200,6 +203,7 @@ int RK35llm::RunImgEnc(float* dest_ptr) // NEW: Accepts dest pointer for contigu
 void RK35llm::SetInfo(bool _Info) { Info = _Info; }
 void RK35llm::SetSilence(bool _Silence) { Silence = _Silence; }
 void RK35llm::SetThinking(bool _Thinking) { Thinking = _Thinking; }
+void RK35llm::SetTokenCallback(std::function<void(const char*)> cb) { tokenCallback_ = std::move(cb); }
 //----------------------------------------------------------------------------------------
 void RK35llm::SetHistory(bool _History)
 {

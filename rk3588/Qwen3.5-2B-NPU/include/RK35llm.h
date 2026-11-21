@@ -10,6 +10,7 @@
 #include <chrono>
 #include <mutex>
 #include <condition_variable>
+#include <functional>
 #include <vector>
 #include <opencv2/opencv.hpp>
 #include "rknn_api.h"
@@ -49,6 +50,7 @@ private:
     std::mutex          responseMutex_;
     std::condition_variable responseCv_;
     bool                responseReady_ = false;
+    std::function<void(const char*)> tokenCallback_;
 
 private:
     void        DumpTensorAttr(rknn_tensor_attr* attr);
@@ -69,7 +71,8 @@ public:
     void SetInfo(bool Info);
     void SetHistory(bool History);
     void SetSilence(bool Silence);
-    void SetThinking(bool Thinking); 
+    void SetThinking(bool Thinking);
+    void SetTokenCallback(std::function<void(const char*)> cb);
 
     bool LoadModel(const std::string& VLMmodel, const std::string& LLMmodel, int32_t NewTokens=2048, int32_t ContextLength=8192);
     

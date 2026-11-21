@@ -21,15 +21,33 @@ int main(int argc,char** argv) {
     fprintf(replies,"READY\n"); fflush(replies);
     std::string line;
     while(std::getline(std::cin,line)) {
+        bool stream=false;
+        if(line.rfind("STREAM ",0)==0) {
+            stream=true;
+            line=line.substr(7);
+        }
         try {
             std::string prompt=decode(line);
             // This integration serves text only; never invoke an unloaded image encoder input.
             if(prompt.find("<image>")!=std::string::npos || prompt.find("<video>")!=std::string::npos) throw std::runtime_error("image input disabled");
             llm.Ask("clear");
+            if(stream) {
+                llm.SetTokenCallback([&](const char* tok) {
+                    if(tok && *tok) {
+                        fprintf(replies,"TOK %s\n",encode(tok).c_str());
+                        fflush(replies);
+                    }
+                });
+            }
             auto answer=llm.Ask(prompt);
+            llm.SetTokenCallback(nullptr);
             if(answer.empty() || answer.find("[Error during inference]")!=std::string::npos) throw std::runtime_error("inference failed");
-            fprintf(replies,"OK %s\n",encode(answer).c_str());
-        } catch (...) { fprintf(replies,"ERROR\n"); }
+            if(stream) fprintf(replies,"DONE\n");
+            else fprintf(replies,"OK %s\n",encode(answer).c_str());
+        } catch (...) {
+            llm.SetTokenCallback(nullptr);
+            fprintf(replies,"ERROR\n");
+        }
         fflush(replies);
     }
     fclose(replies);

@@ -1,3 +1,4 @@
+import json
 import math
 import os
 import threading
@@ -11,7 +12,7 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-from flask import Flask, g, has_request_context, jsonify, request
+from flask import Flask, Response, g, has_request_context, jsonify, request, stream_with_context
 import requests
 
 from brain2.cloud_client import (
@@ -39,6 +40,7 @@ from brain2.intent_safety import (
 from brain2.local_client import (
     RK3588_LLM_URL,
     answer_open_question_local,
+    answer_open_question_local_stream,
     call_ollama,
     generate_environmental_local,
     generate_followup_local,
@@ -1273,6 +1275,101 @@ def _answer_open_question(reply_text: str, lat, lon) -> str:
     return OFFLINE_ANSWER_MESSAGE
 
 
+def _stream_open_question_response(
+    reply_text: str,
+    lat,
+    lon,
+    intent_confidence: float,
+    intent_source: str,
+    intent_normalized: str | None,
+) -> Response:
+    """Stream an open-question answer as NDJSON (delta chunks + final done payload)."""
+    poi_type = detect_poi_query(reply_text)
+    poi_context = None
+    if poi_type is not None:
+        poi_started = time.monotonic()
+        try:
+            poi_context = _poi_call(
+                lambda: find_nearest_poi(poi_type, lat=lat, lon=lon),
+                min(NAV_LOOKUP_TIMEOUT_SECONDS, _remaining_budget()),
+            )
+        except Exception:
+            poi_context = None
+        _note_timing("poi", poi_started)
+        _note(poi=_poi_log_value(poi_context))
+
+    env_context = _open_question_env_context(poi_type, poi_context)
+
+    def _generate():
+        chunks = []
+        source = "local"
+        try:
+            for chunk in answer_open_question_local_stream(
+                reply_text,
+                poi_context=poi_context,
+                timeout=120,
+                env_context=env_context,
+            ):
+                if chunk:
+                    chunks.append(chunk)
+                    yield json.dumps({"type": "delta", "delta": chunk}, ensure_ascii=False) + "\n"
+        except Exception:
+            pass
+
+        full_text = "".join(chunks).strip()
+        if not full_text:
+            source = "template"
+            full_text = (
+                f"{str(poi_context).rstrip('。')}。"
+                if poi_context
+                else OFFLINE_ANSWER_MESSAGE
+            )
+
+        done_payload = {
+            "type": "done",
+            "message": full_text,
+            "alert_sound": False,
+            "conversation_over": False,
+            "intent": "question",
+            "intent_confidence": intent_confidence,
+            "intent_source": intent_source,
+            "intent_normalized": intent_normalized,
+            "navigation": None,
+            "source": source,
+        }
+        yield json.dumps(done_payload, ensure_ascii=False) + "\n"
+
+    return Response(
+        stream_with_context(_generate()),
+        mimetype="application/x-ndjson",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
+@app.route("/respond/stream", methods=["POST"])
+def respond_stream():
+    """Streaming variant of /respond: emits NDJSON delta chunks for open questions and a final done payload."""
+    g.respond_started = time.monotonic()
+    g.decision = {}
+    result = _respond_impl(stream_open_question=True)
+    if isinstance(result, Response) and result.mimetype == "application/x-ndjson":
+        return result
+    resp, status = result if isinstance(result, tuple) else (result, 200)
+    if status != 200:
+        return resp, status
+    try:
+        _log_decision((resp, status))
+    except Exception as error:
+        print(f"[respond/stream] log 失敗：{type(error).__name__}: {error}")
+    body = resp.get_json() or {}
+    payload = {"type": "done", **body}
+    return Response(
+        json.dumps(payload, ensure_ascii=False) + "\n",
+        mimetype="application/x-ndjson",
+        headers={"Cache-Control": "no-cache"},
+    )
+
+
 @app.route("/respond", methods=["POST"])
 def respond():
     # 2026-10-03修正（最終體檢 M5）：每個 /respond 結尾印「一行」決策 log（意圖、來源、安全／緊急命中、
@@ -1306,7 +1403,7 @@ def _log_decision(response) -> None:
     )
 
 
-def _respond_impl():
+def _respond_impl(stream_open_question: bool = False):
     global _conversation_turn, _conversation_extended, _nav_reproposals, _episode_answered
     # 這支API是D區塊的最後一環：urgent警示後，HMI（未來）會用語音問駕駛
     # 「還好嗎」，把駕駛的回答傳到這裡，判斷意圖、決定怎麼回應。
@@ -1547,6 +1644,15 @@ def _respond_impl():
         # 2026-09-23新增：「延伸模式」——駕駛講的話不再分類，直接當開放問題回答。
         # 不設輪數上限，conversation_over 一律 False，直到 /detect 偵測到新的 urgent 才重置
         # 2026-10-01改寫（§3.4）：回答邏輯移到 _answer_open_question；進入條件改為本地分類器判出 question
+        if stream_open_question:
+            return _stream_open_question_response(
+                reply_text=data["reply"],
+                lat=lat,
+                lon=lon,
+                intent_confidence=0.0,
+                intent_source="extended",
+                intent_normalized=None,
+            )
         message = _answer_open_question(data["reply"], lat, lon)
         return jsonify(
             {
@@ -1625,6 +1731,15 @@ def _respond_impl():
             with _conversation_lock:
                 _conversation_extended = True
                 _conversation_turn = 0
+            if stream_open_question:
+                return _stream_open_question_response(
+                    reply_text=data["reply"],
+                    lat=lat,
+                    lon=lon,
+                    intent_confidence=intent_confidence,
+                    intent_source=intent_source,
+                    intent_normalized=intent_normalized,
+                )
             message = _answer_open_question(data["reply"], lat, lon)
             return jsonify(
                 {
