@@ -139,6 +139,8 @@ fun ConnectionPanel(
     poiFallback: Boolean = false,
     serverUrl: String? = null,
     onServerUrlClick: (() -> Unit)? = null,
+    speechRate: Float? = null,
+    onSpeechRateClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     Row(
@@ -172,6 +174,24 @@ fun ConnectionPanel(
                     Text(
                         text = "IP: ${formatBaseUrlShort(serverUrl)} ✎",
                         color = Color(0xFF93C5FD),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+            }
+            if (speechRate != null && onSpeechRateClick != null) {
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color(0xFF16243D))
+                        .border(1.dp, Color(0xFF2B4368), RoundedCornerShape(12.dp))
+                        .clickable(onClick = onSpeechRateClick)
+                        .padding(horizontal = 10.dp, vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "語速 ${formatSpeechRate(speechRate)}",
+                        color = Color(0xFF34D399),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium
                     )

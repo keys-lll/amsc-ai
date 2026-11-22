@@ -189,6 +189,7 @@ object ApiClient {
 
     private const val PREFS_NAME = "driver_hmi_prefs"
     private const val KEY_BASE_URL = "brain2_base_url"
+    private const val KEY_SPEECH_RATE = "tts_speech_rate"
 
     // 編譯時預設網址：來自 local.properties 的 BRAIN2_BASE_URL（沒設定就退回 local.defaults.properties 的模擬器位址）
     val defaultBaseUrl: String = normalizeBaseUrl(BuildConfig.BRAIN2_BASE_URL)
@@ -257,6 +258,25 @@ object ApiClient {
             .apply()
         applyBaseUrl(defaultBaseUrl)
         return defaultBaseUrl
+    }
+
+    /** 讀取儲存的 TTS 語速倍率（預設 1.4x，避免朗讀落後串流輸出）。 */
+    fun loadSpeechRate(context: Context): Float {
+        val saved = context.applicationContext
+            .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getFloat(KEY_SPEECH_RATE, DEFAULT_SPEECH_RATE)
+        return saved.coerceIn(0.8f, 2.2f)
+    }
+
+    /** 儲存 TTS 語速倍率。 */
+    fun saveSpeechRate(context: Context, rate: Float): Float {
+        val clamped = rate.coerceIn(0.8f, 2.2f)
+        context.applicationContext
+            .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putFloat(KEY_SPEECH_RATE, clamped)
+            .apply()
+        return clamped
     }
 
     private fun applyBaseUrl(url: String) {
@@ -430,3 +450,20 @@ fun formatBaseUrlShort(baseUrl: String): String {
 const val DEFAULT_BASE_URL = "http://10.0.2.2:5001/"
 const val DEFAULT_BRAIN2_PORT = 5001
 const val DEFAULT_CAMERA_PORT = 5002
+const val DEFAULT_SPEECH_RATE = 1.4f
+val SPEECH_RATE_PRESETS = listOf(1.0f, 1.25f, 1.4f, 1.6f, 1.8f)
+
+/** 點擊語速按鈕時循環切換下一個預設語速。 */
+fun nextSpeechRate(current: Float): Float {
+    val idx = SPEECH_RATE_PRESETS.indexOfFirst { kotlin.math.abs(it - current) < 0.05f }
+    return if (idx < 0) DEFAULT_SPEECH_RATE else SPEECH_RATE_PRESETS[(idx + 1) % SPEECH_RATE_PRESETS.size]
+}
+
+fun formatSpeechRate(rate: Float): String {
+    val rounded = kotlin.math.round(rate * 100f) / 100f
+    return if (rounded * 10f == kotlin.math.floor(rounded * 10f)) {
+        String.format(java.util.Locale.US, "%.1fx", rounded)
+    } else {
+        String.format(java.util.Locale.US, "%.2fx", rounded)
+    }
+}

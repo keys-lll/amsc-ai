@@ -4,10 +4,55 @@ import codecs
 import json
 import os
 import queue
+import re
 import subprocess
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+
+
+class _ThinkStripper:
+    """Strip <think>...</think> blocks incrementally from a token stream."""
+
+    def __init__(self):
+        self.buf = ''
+        self.in_think = False
+
+    def feed(self, chunk: str, final: bool = False) -> str:
+        self.buf += chunk
+        out = []
+        while self.buf:
+            if self.in_think:
+                end = self.buf.find('</think>')
+                if end != -1:
+                    self.buf = self.buf[end + len('</think>'):]
+                    self.in_think = False
+                else:
+                    self.buf = '' if final else self.buf[-len('</think>'):]
+                    break
+            else:
+                start = self.buf.find('<think>')
+                if start != -1:
+                    if start > 0:
+                        out.append(self.buf[:start])
+                    self.buf = self.buf[start + len('<think>'):]
+                    self.in_think = True
+                else:
+                    if final:
+                        out.append(self.buf)
+                        self.buf = ''
+                    else:
+                        keep = min(len(self.buf), len('<think>') - 1)
+                        lt = self.buf.rfind('<', max(0, len(self.buf) - keep))
+                        if lt != -1:
+                            if lt > 0:
+                                out.append(self.buf[:lt])
+                            self.buf = self.buf[lt:]
+                        else:
+                            out.append(self.buf)
+                            self.buf = ''
+                    break
+        return ''.join(out)
 
 
 class Worker:
@@ -71,6 +116,7 @@ class Worker:
             self.process.stdin.write('STREAM ' + prompt.encode('utf-8').hex() + '\n')
             self.process.stdin.flush()
             decoder = codecs.getincrementaldecoder('utf-8')('replace')
+            stripper = _ThinkStripper()
             emitted = False
             while True:
                 try:
@@ -79,15 +125,17 @@ class Worker:
                     self.close()
                     raise RuntimeError('Inference timed out; restart the service')
                 if result.startswith('TOK '):
-                    chunk = decoder.decode(bytes.fromhex(result[4:]), final=False)
+                    raw_chunk = decoder.decode(bytes.fromhex(result[4:]), final=False)
+                    chunk = stripper.feed(raw_chunk, final=False) if raw_chunk else ''
                     if chunk:
                         emitted = True
                         yield chunk
                 elif result == 'DONE':
                     tail = decoder.decode(b'', final=True)
-                    if tail:
+                    chunk = stripper.feed(tail, final=True)
+                    if chunk:
                         emitted = True
-                        yield tail
+                        yield chunk
                     if not emitted:
                         raise RuntimeError('Model returned an empty answer')
                     return
@@ -171,6 +219,8 @@ def handler_for(worker):
                         gen.close()
                     return
                 text = worker.ask(prompt) if prompt else ''
+                text = re.sub(r'<think\b[^>]*>.*?</think>', '', text, flags=re.S)
+                text = re.sub(r'</?think\b[^>]*>', '', text).strip()
                 self.reply(200, {'model': 'qwen3.5-2b', 'response': text, 'done': True})
             except (ValueError, TypeError, AttributeError):
                 self.reply(400, {'error': 'Invalid JSON request'})

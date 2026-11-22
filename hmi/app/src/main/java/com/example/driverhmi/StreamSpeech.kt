@@ -9,9 +9,11 @@ import com.google.gson.JsonParser
  * - 遇到逗號／頓號／冒號（，,、：:）且目前累積長度達 minClauseChars 時也切句，避免長句延遲開口
  */
 class StreamSpeechBuffer(
-    private val minClauseChars: Int = 12
+    private val minClauseChars: Int = 12,
+    private val firstClauseMinChars: Int = 6
 ) {
     private val buf = StringBuilder()
+    private var emittedAny = false
 
     fun append(delta: String): List<String> {
         if (delta.isEmpty()) return emptyList()
@@ -21,10 +23,12 @@ class StreamSpeechBuffer(
             val isHardBreak = ch == '。' || ch == '！' || ch == '？' ||
                 ch == '!' || ch == '?' || ch == '；' || ch == ';' || ch == '\n'
             val isSoftBreak = ch == '，' || ch == ',' || ch == '、' || ch == '：' || ch == ':'
-            if (isHardBreak || (isSoftBreak && buf.length >= minClauseChars)) {
+            val threshold = if (emittedAny) minClauseChars else firstClauseMinChars
+            if (isHardBreak || (isSoftBreak && buf.length >= threshold)) {
                 val sentence = buf.toString().trim()
                 buf.setLength(0)
                 if (sentence.isNotEmpty()) {
+                    emittedAny = true
                     ready.add(sentence)
                 }
             }

@@ -91,7 +91,7 @@ def call_ollama_generate_stream(prompt: str, model: str = LOCAL_LLM_MODEL, timeo
         timeout=(5, timeout),
     ) as response:
         response.raise_for_status()
-        for raw_line in response.iter_lines(decode_unicode=True):
+        for raw_line in response.iter_lines(chunk_size=1, decode_unicode=True):
             if not raw_line:
                 continue
             payload = json.loads(raw_line)

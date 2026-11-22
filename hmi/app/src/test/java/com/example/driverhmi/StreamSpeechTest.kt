@@ -18,10 +18,26 @@ class StreamSpeechTest {
 
     @Test
     fun splitsLongClauseOnCommaOnceThresholdReached() {
-        val buf = StreamSpeechBuffer(minClauseChars = 10)
+        val buf = StreamSpeechBuffer(minClauseChars = 10, firstClauseMinChars = 10)
         assertEquals(emptyList<String>(), buf.append("短句，"))
         assertEquals(listOf("短句，這是一段比較長的說明，"), buf.append("這是一段比較長的說明，最後"))
         assertEquals("最後", buf.flush())
+    }
+
+    @Test
+    fun firstClauseStartsSpeakingEarlierOnComma() {
+        val buf = StreamSpeechBuffer(minClauseChars = 12, firstClauseMinChars = 6)
+        assertEquals(listOf("週末想放鬆一下，"), buf.append("週末想放鬆一下，"))
+        assertEquals(emptyList<String>(), buf.append("這句較短，"))
+        assertEquals(listOf("這句較短，累積超過十二字才切，"), buf.append("累積超過十二字才切，"))
+    }
+
+    @Test
+    fun speechRateCyclesAndFormatsCleanly() {
+        assertEquals(1.6f, nextSpeechRate(1.4f), 0.001f)
+        assertEquals(1.0f, nextSpeechRate(1.8f), 0.001f)
+        assertEquals("1.4x", formatSpeechRate(1.4f))
+        assertEquals("1.25x", formatSpeechRate(1.25f))
     }
 
     @Test

@@ -218,6 +218,10 @@ fun CockpitLayout() {
         mutableStateOf(false)
     }
 
+    var ttsSpeechRate by remember {
+        mutableStateOf(DEFAULT_SPEECH_RATE)
+    }
+
     var currentLatitude by remember {
         mutableStateOf<Double?>(null)
     }
@@ -398,13 +402,27 @@ fun CockpitLayout() {
         contract = ActivityResultContracts.RequestMultiplePermissions()
     ) { /* 結果不用處理：位置迴圈每 10 秒會重新檢查權限，🎤 也會再檢查 */ }
 
+    LaunchedEffect(context) {
+        ttsSpeechRate = ApiClient.loadSpeechRate(context)
+    }
+
+    LaunchedEffect(textToSpeech, isTextToSpeechReady, ttsSpeechRate) {
+        if (isTextToSpeechReady) {
+            textToSpeech?.setSpeechRate(ttsSpeechRate)
+        }
+    }
+
     DisposableEffect(context) {
         lateinit var engine: TextToSpeech
         engine = TextToSpeech(context) { status ->
             if (status == TextToSpeech.SUCCESS) {
                 val languageResult = engine.setLanguage(Locale.TAIWAN)
-                isTextToSpeechReady = languageResult != TextToSpeech.LANG_MISSING_DATA &&
+                val ready = languageResult != TextToSpeech.LANG_MISSING_DATA &&
                         languageResult != TextToSpeech.LANG_NOT_SUPPORTED
+                if (ready) {
+                    engine.setSpeechRate(ttsSpeechRate)
+                }
+                isTextToSpeechReady = ready
             } else {
                 isTextToSpeechReady = false
             }
@@ -1235,7 +1253,13 @@ fun CockpitLayout() {
             banner = cloudBanner,
             poiFallback = status?.poi_fallback_active == true,
             serverUrl = currentServerUrl,
-            onServerUrlClick = { showServerIpDialog = true }
+            onServerUrlClick = { showServerIpDialog = true },
+            speechRate = ttsSpeechRate,
+            onSpeechRateClick = {
+                val next = ApiClient.saveSpeechRate(context, nextSpeechRate(ttsSpeechRate))
+                ttsSpeechRate = next
+                Toast.makeText(context, "朗讀語速：${formatSpeechRate(next)}", Toast.LENGTH_SHORT).show()
+            }
         )
 
         if (showServerIpDialog) {
