@@ -3,11 +3,7 @@ package com.example.driverhmi
 import android.Manifest
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.graphics.ImageFormat
 import android.graphics.Matrix
-import android.graphics.Rect
-import android.graphics.YuvImage
 import android.os.SystemClock
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -54,7 +50,7 @@ fun AndroidCameraControl(modifier: Modifier = Modifier) {
         val endpoint = baseUrl.toHttpUrl().newBuilder()
             .port(DEFAULT_CAMERA_PORT).encodedPath("/camera/frame").query(null).build()
         val analysis = ImageAnalysis.Builder()
-            .setTargetResolution(android.util.Size(640, 480))
+            .setTargetResolution(android.util.Size(CAMERA_MAX_DIM, 240))
             .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build()
         val disposed = AtomicBoolean(false)
         var provider: ProcessCameraProvider? = null
@@ -65,7 +61,7 @@ fun AndroidCameraControl(modifier: Modifier = Modifier) {
         analysis.setAnalyzer(executor) { image ->
             try {
                 val now = SystemClock.elapsedRealtime()
-                if (now - lastFrame >= 66) {
+                if (now - lastFrame >= CAMERA_MIN_INTERVAL_MS) {
                     lastFrame = now
                     val jpeg = cameraJpeg(image)
                     val request = Request.Builder().url(endpoint)
@@ -109,36 +105,34 @@ fun AndroidCameraControl(modifier: Modifier = Modifier) {
     }) { Text(if (enabled) "$state · 停止" else "$state · 開啟") }
 }
 
-/** Account for plane row/pixel strides instead of assuming contiguous YUV buffers. */
+private const val CAMERA_MAX_DIM = 320
+private const val CAMERA_JPEG_QUALITY = 45
+private const val CAMERA_MIN_INTERVAL_MS = 100L
+
+/** Fast single-pass native conversion + downscale + JPEG compression for low-latency Wi-Fi streaming. */
 private fun cameraJpeg(image: ImageProxy): ByteArray {
-    val w = image.width
-    val h = image.height
-    val nv21 = ByteArray(w * h * 3 / 2)
-    val y = image.planes[0]
-    val u = image.planes[1]
-    val v = image.planes[2]
-    val yb = y.buffer.duplicate(); val ub = u.buffer.duplicate(); val vb = v.buffer.duplicate()
-    val y0 = yb.position(); val u0 = ub.position(); val v0 = vb.position()
-    for (row in 0 until h) for (col in 0 until w) {
-        nv21[row * w + col] = yb.get(y0 + row * y.rowStride + col * y.pixelStride)
-    }
-    var offset = w * h
-    for (row in 0 until h / 2) for (col in 0 until w / 2) {
-        nv21[offset++] = vb.get(v0 + row * v.rowStride + col * v.pixelStride)
-        nv21[offset++] = ub.get(u0 + row * u.rowStride + col * u.pixelStride)
-    }
-    val raw = ByteArrayOutputStream()
-    check(YuvImage(nv21, ImageFormat.NV21, w, h, null).compressToJpeg(Rect(0, 0, w, h), 80, raw))
+    val src = image.toBitmap()
+    val w = src.width
+    val h = src.height
+    val maxSide = maxOf(w, h)
+    val scale = if (maxSide > CAMERA_MAX_DIM) CAMERA_MAX_DIM.toFloat() / maxSide else 1f
     val rotation = image.imageInfo.rotationDegrees
-    if (rotation == 0) return raw.toByteArray()
-    val bitmap = requireNotNull(BitmapFactory.decodeByteArray(raw.toByteArray(), 0, raw.size()))
-    val rotated = Bitmap.createBitmap(bitmap, 0, 0, w, h, Matrix().apply { postRotate(rotation.toFloat()) }, true)
+    val processed = if (rotation != 0 || scale < 1f) {
+        val matrix = Matrix().apply {
+            if (scale < 1f) postScale(scale, scale)
+            if (rotation != 0) postRotate(rotation.toFloat())
+        }
+        Bitmap.createBitmap(src, 0, 0, w, h, matrix, true)
+    } else {
+        src
+    }
     return try {
-        ByteArrayOutputStream().use { out ->
-            check(rotated.compress(Bitmap.CompressFormat.JPEG, 80, out)); out.toByteArray()
+        ByteArrayOutputStream(8192).use { out ->
+            check(processed.compress(Bitmap.CompressFormat.JPEG, CAMERA_JPEG_QUALITY, out))
+            out.toByteArray()
         }
     } finally {
-        if (rotated !== bitmap) rotated.recycle()
-        bitmap.recycle()
+        if (processed !== src) processed.recycle()
+        src.recycle()
     }
 }
