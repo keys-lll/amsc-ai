@@ -33,9 +33,9 @@ class DetectionThresholds:
     Duration thresholds debounce instantaneous noise independently of FPS.
     """
     # -- Eye / Drowsiness --
-    ear_threshold: float = 0.25
-    ear_duration_seconds: float = 0.5
-    ear_recovery_seconds: float = 0.3
+    ear_threshold: float = 0.22
+    ear_duration_seconds: float = 1.2
+    ear_recovery_seconds: float = 0.2
     ear_reopen_margin: float = 0.03
     ear_smoothing_alpha: float = 0.35
     max_ear_pitch_deviation: float = 25.0
@@ -45,18 +45,18 @@ class DetectionThresholds:
     observation_gap_reset_seconds: float = 0.40
 
     # -- Mouth / Yawning --
-    mar_threshold: float = 0.60
-    mar_duration_seconds: float = 1.2
+    mar_threshold: float = 0.62
+    mar_duration_seconds: float = 1.5
     mar_recovery_seconds: float = 0.4
     mar_close_margin: float = 0.05
     mar_smoothing_alpha: float = 0.35
 
     # -- Head Pose --
-    pitch_threshold: float = 20.0           # nodding down / up
-    yaw_threshold: float = 30.0             # turning left / right
-    roll_threshold: float = 20.0            # tilting sideways
-    head_pose_duration_seconds: float = 1.0
-    head_pose_recovery_seconds: float = 0.5
+    pitch_threshold: float = 28.0           # nodding down / up
+    yaw_threshold: float = 38.0             # turning left / right
+    roll_threshold: float = 28.0            # tilting sideways
+    head_pose_duration_seconds: float = 2.0
+    head_pose_recovery_seconds: float = 0.3
     head_pose_hysteresis_degrees: float = 5.0
     head_pose_smoothing_alpha: float = 0.30
     max_pose_reprojection_error_ratio: float = 0.20
@@ -108,7 +108,7 @@ class CalibrationConfig:
     duration_seconds: float = 2.0
     min_samples: int = 15
     missing_grace_seconds: float = 0.35
-    ear_threshold_ratio: float = 0.72
+    ear_threshold_ratio: float = 0.62
     ear_threshold_min: float = 0.10
     ear_threshold_max: float = 0.35
     mar_threshold_ratio: float = 2.5
@@ -182,7 +182,7 @@ class FatigueGaugeConfig:
     """疲勞儀表合成器（2026-10-04，負責人裁定）：送給判斷端的 fatigue_index = max(閉眼趨勢, 事件峰值)。
     比喻：趨勢值像「油表」（慢慢往下掉的累積量），事件峰值像「警示燈殘光」（事件一來立刻亮、再慢慢暗）。"""
     window_seconds: float = 6.0                   # 趨勢值看最近幾秒（以時間戳計，不以幀數）
-    closed_ear_norm: float = 0.70                 # ear_norm（已除以個人睜眼基準）< 此值算閉眼
+    closed_ear_norm: float = 0.62                 # ear_norm（已除以個人睜眼基準）< 此值算閉眼
     min_available_ratio: float = 0.70             # 視窗內「眼睛可用幀 / 總幀數」低於此值，趨勢沿用上一次
     perclos_points: tuple = (0.0, 0.25, 0.55, 0.85)   # PERCLOS 分段線性的橫軸端點
     score_points: tuple = (0.0, 35.0, 68.0, 100.0)    # 對應的儀表分數（> 最後一個端點＝100）
