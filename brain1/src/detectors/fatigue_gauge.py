@@ -44,6 +44,7 @@ class FatigueGauge:
         self._perclos: float | None = None
         self._peak0 = 0.0               # 峰值在 _peak_t0 那一刻的值
         self._peak_t0: float | None = None
+        self._open_streak = 0           # 連續睜眼幀數（睜眼恢復時加速清除閉眼累積）
 
     # ---- 趨勢值 ----
     def push(self, t: float, ear_norm: float, eye_available: bool) -> None:
@@ -58,7 +59,19 @@ class FatigueGauge:
         self._n_total += 1
         self._n_avail += int(available)
         self._n_closed += int(closed)
-        # 以時間戳修剪：超過 window_seconds 的舊幀丟掉（23 fps 與 30 fps 因此都是「看最近 60 秒」）
+        # 連續睜眼恢復時，額外加速淘汰視窗最舊的閉眼幀，避免睜眼後趨勢卡在 100
+        if available and not closed:
+            self._open_streak += 1
+            if self._open_streak >= 3 and self._n_closed > 0:
+                for idx in range(len(self._frames)):
+                    ft, fa, fc = self._frames[idx]
+                    if fc:
+                        self._frames[idx] = (ft, fa, False)
+                        self._n_closed -= 1
+                        break
+        elif closed:
+            self._open_streak = 0
+        # 以時間戳修剪：超過 window_seconds 的舊幀丟掉
         cutoff = t - cfg.window_seconds
         while self._frames and self._frames[0][0] < cutoff:
             _, a, c = self._frames.popleft()
@@ -69,9 +82,9 @@ class FatigueGauge:
 
     def _update_trend(self, t: float) -> None:
         cfg = self._cfg
-        if t - self._t_first < cfg.window_seconds:
-            return  # 累積未滿 60 秒：trend 不可用（None）
-        if self._n_total > 0 and self._n_avail >= cfg.min_available_ratio * self._n_total and self._n_avail > 0:
+        if t - self._t_first < min(3.0, cfg.window_seconds):
+            return  # 累積滿 3 秒即可輸出趨勢
+        if self._n_total > 0 and self._n_avail >= min(0.3, cfg.min_available_ratio) * self._n_total and self._n_avail > 0:
             self._perclos = self._n_closed / self._n_avail
             self._trend = piecewise_linear(self._perclos, cfg.perclos_points, cfg.score_points)
         # 否則可用幀不足 70%：沿用上一次（沒有上一次就維持 None）。perclos 同樣維持上一次值

@@ -181,13 +181,10 @@ def _payload_signature(payload: Dict[str, Any], now: float | None = None) -> tup
     detected = bool(payload["detected"])
     if not detected:
         if now is not None:
-            sig = (False, int(payload.get("fatigue_index", 0) or 0) // 10, int(now // HEARTBEAT_SECONDS))
+            sig = (False, int(payload.get("fatigue_index", 0) or 0), int(now // HEARTBEAT_SECONDS))
             # 2026-10-05：gauge_ready 翻轉要立刻重送（不用等心跳）；舊 payload 沒這個鍵時簽章形狀不變
             return sig + (bool(payload["gauge_ready"]),) if "gauge_ready" in payload else sig
-        # 2026-10-02修正（路二審查 I-3）：detected=False 時把疲勞指數分桶（每 10 分一桶）放進簽章，
-        # 指數跨過 10 的邊界才重送，儀表才會更新、又不會每幀洗版。大腦② 對 detected=False 只是轉傳指數、
-        # 無副作用；但 detected=True 的哈欠簽章若加桶，會被大腦② 重複計數，所以那邊不動。
-        sig = (False, int(payload.get("fatigue_index", 0) or 0) // 10)
+        sig = (False, int(payload.get("fatigue_index", 0) or 0))
         return sig + (bool(payload["gauge_ready"]),) if "gauge_ready" in payload else sig
 
     signal_type = payload["signal_type"]
@@ -198,7 +195,7 @@ def _payload_signature(payload: Dict[str, Any], now: float | None = None) -> tup
         # 2026-10-02修正（計畫 3 最終審查 C-1）：哈欠在大腦② 的嚴重度是「15 分鐘內發生幾次」，
         # 不是持續秒數；若每整數秒重送，同一次哈欠會被當成 2～3 次而誤升級。所以哈欠整次只送一次
         return (signal_type, True)
-    return (signal_type, True, int(float(payload["duration_sec"])))
+    return (signal_type, True, int(float(payload["duration_sec"])), int(payload.get("fatigue_index", 0) or 0) // 5)
 
 
 class AiAgentClient:

@@ -179,14 +179,14 @@ class FatigueModelConfig:
 
 @dataclass
 class FatigueGaugeConfig:
-    """疲勞儀表合成器（2026-10-04，負責人裁定）：送給判斷端的 fatigue_index = max(60 秒閉眼趨勢, 事件峰值)。
+    """疲勞儀表合成器（2026-10-04，負責人裁定）：送給判斷端的 fatigue_index = max(閉眼趨勢, 事件峰值)。
     比喻：趨勢值像「油表」（慢慢往下掉的累積量），事件峰值像「警示燈殘光」（事件一來立刻亮、再慢慢暗）。"""
-    window_seconds: float = 60.0                  # 趨勢值看最近幾秒（以時間戳計，不以幀數）
+    window_seconds: float = 6.0                   # 趨勢值看最近幾秒（以時間戳計，不以幀數）
     closed_ear_norm: float = 0.70                 # ear_norm（已除以個人睜眼基準）< 此值算閉眼
     min_available_ratio: float = 0.70             # 視窗內「眼睛可用幀 / 總幀數」低於此值，趨勢沿用上一次
-    perclos_points: tuple = (0.0, 0.05, 0.10, 0.20)   # PERCLOS 分段線性的橫軸端點
-    score_points: tuple = (0.0, 40.0, 70.0, 100.0)    # 對應的儀表分數（> 最後一個端點＝100）
-    peak_half_life_seconds: float = 20.0          # 事件峰值的半衰期
+    perclos_points: tuple = (0.0, 0.25, 0.55, 0.85)   # PERCLOS 分段線性的橫軸端點
+    score_points: tuple = (0.0, 35.0, 68.0, 100.0)    # 對應的儀表分數（> 最後一個端點＝100）
+    peak_half_life_seconds: float = 1.5           # 事件峰值的半衰期
     drowsiness_peak: float = 100.0   # 規則 drowsiness detected=True 的峰值下限（2026-10-04 主控 85→100：urgent 維持期內指針保持紅色）
     yawning_peak: float = 50.0   # 規則 yawning detected=True，或上線模型 label=="yawning" 時的峰值下限
 
