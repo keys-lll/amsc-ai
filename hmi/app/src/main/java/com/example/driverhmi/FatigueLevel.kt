@@ -32,7 +32,7 @@ fun fatigueLevelShort(level: FatigueLevel): String = when (level) {
 }
 
 /** 視覺端超過這麼多秒沒回報，就視為「沒在偵測」 */
-const val BRAIN1_STALE_SEC = 5.0
+const val BRAIN1_STALE_SEC = 15.0
 
 /**
  * 儀表是否有可信資料（安全：不知道時絕不能顯示「清醒」）。

@@ -31,7 +31,7 @@ import java.util.concurrent.atomic.AtomicInteger
 
 private const val CAMERA_MAX_DIM = 320
 private const val CAMERA_JPEG_QUALITY = 45
-private const val CAMERA_MIN_INTERVAL_MS = 66L  // up to ~15 FPS over UDP (no TCP RTT wait)
+private const val CAMERA_MIN_INTERVAL_MS = 125L // ~8 FPS over UDP: matches board throughput without saturating hotspot
 private const val UDP_CHUNK_PAYLOAD = 1200      // MTU-safe payload size (avoids Wi-Fi hotspot fragmentation)
 private const val UDP_HEADER_SIZE = 12          // "AMSC"(4) + frameId(4) + chunkIdx(2) + totalChunks(2)
 

@@ -51,12 +51,12 @@ class FatigueLevelTest {
         assertFalse(gaugeAvailable(StatusResponse(), null))
     }
 
-    @Test fun gaugeAvailableAtExactlyFiveSeconds() {
-        assertTrue(gaugeAvailable(StatusResponse(), 5.0))
+    @Test fun gaugeAvailableAtExactlyStaleLimit() {
+        assertTrue(gaugeAvailable(StatusResponse(), BRAIN1_STALE_SEC))
     }
 
-    @Test fun gaugeUnavailableJustOverFiveSeconds() {
-        assertFalse(gaugeAvailable(StatusResponse(), 5.1))
+    @Test fun gaugeUnavailableJustOverStaleLimit() {
+        assertFalse(gaugeAvailable(StatusResponse(), BRAIN1_STALE_SEC + 0.1))
     }
 
     @Test fun gaugeAvailableForNormalValue() {
@@ -89,13 +89,13 @@ class FatigueLevelTest {
     }
 
     @Test fun gaugeStateUnavailableWhenBrain1Stale() {
-        assertEquals(GaugeState.UNAVAILABLE, gaugeState(StatusResponse(gauge_ready = true), 5.1))
+        assertEquals(GaugeState.UNAVAILABLE, gaugeState(StatusResponse(gauge_ready = true), BRAIN1_STALE_SEC + 0.1))
         assertEquals(GaugeState.UNAVAILABLE, gaugeState(StatusResponse(gauge_ready = true), null))
     }
 
     // 優先序：不可用優先於計算中
     @Test fun gaugeStateUnavailableBeatsCalculating() {
-        assertEquals(GaugeState.UNAVAILABLE, gaugeState(StatusResponse(gauge_ready = false), 5.1))
+        assertEquals(GaugeState.UNAVAILABLE, gaugeState(StatusResponse(gauge_ready = false), BRAIN1_STALE_SEC + 0.1))
         assertEquals(GaugeState.UNAVAILABLE, gaugeState(StatusResponse(gauge_ready = false), 1.0, connectionError = true))
         assertEquals(GaugeState.UNAVAILABLE, gaugeState(null, null))
     }

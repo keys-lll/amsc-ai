@@ -753,18 +753,24 @@ fun CockpitLayout() {
     }
 
     LaunchedEffect(Unit) {
+        var consecutiveErrors = 0
         while (true) {
             var latest: StatusResponse? = null
             try {
                 val fresh = ApiClient.api.getStatus()
                 latest = fresh
                 status = fresh
+                consecutiveErrors = 0
                 connectionError = false
                 // 2026-10-06新增：只有「新事件／警示句換來源／警示解除」才記一行，每秒的重複輪詢不記
                 statusEntry(prevStatusForLog, fresh, nowClock())?.let { decisionLog = appendEntry(decisionLog, it) }
                 prevStatusForLog = fresh
             } catch (e: Exception) {
-                connectionError = true
+                consecutiveErrors += 1
+                // 容忍熱點偶發單次掉包：連續失敗 3 次（約 1.2 秒）才切連線異常，避免儀表閃成「未偵測」
+                if (consecutiveErrors >= 3) {
+                    connectionError = true
+                }
             }
             // 2026-10-02新增（設計文件§3.1）：每次輪詢都把 Status 餵給狀態機；
             // 它只在「新的 urgent episode」才回傳動作，同一 episode 的重複輪詢會被忽略。
@@ -775,7 +781,7 @@ fun CockpitLayout() {
                 )
             }
 
-            delay(1000)
+            delay(400)
         }
     }
 
