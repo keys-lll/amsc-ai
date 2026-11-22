@@ -372,7 +372,7 @@ fun CockpitLayout() {
                 if (wav == null) {
                     conversationHint = "沒有聽到語音，請再試一次"
                     conversationError = true
-                    dispatchHolder.fn(VoiceEvent.NoSpeech)
+                    dispatchHolder.fn(VoiceEvent.HeardNothing)
                     return@launch
                 }
                 conversationHint = "RK3588 NPU 語音辨識中…"
@@ -385,7 +385,7 @@ fun CockpitLayout() {
                 } else {
                     conversationHint = "沒有辨識到內容，請再試一次"
                     conversationError = true
-                    dispatchHolder.fn(VoiceEvent.NoSpeech)
+                    dispatchHolder.fn(VoiceEvent.HeardNothing)
                 }
             } catch (e: CancellationException) {
                 isListening = false
