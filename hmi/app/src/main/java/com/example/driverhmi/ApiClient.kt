@@ -201,7 +201,11 @@ object ApiClient {
             .readTimeout(3, TimeUnit.SECONDS)
             .addInterceptor { chain ->
                 val path = chain.request().url.encodedPath
-                val seconds = if (path.endsWith("/respond") || path.endsWith("/respond/stream")) 150 else 3
+                val seconds = when {
+                    path.endsWith("/respond") || path.endsWith("/respond/stream") -> 150
+                    path.endsWith("/asr") -> 20
+                    else -> 3
+                }
                 chain.withReadTimeout(seconds, TimeUnit.SECONDS).proceed(chain.request())
             }
             .build()
@@ -366,6 +370,34 @@ object ApiClient {
             api.respond(request)
         } else {
             streamedResult ?: throw IOException("Empty response")
+        }
+    }
+
+    /**
+     * 將錄製的 16kHz 單聲道 WAV 送到開發板 POST /asr（由 RK3588 NPU SenseVoice 辨識），回傳辨識文字。
+     */
+    suspend fun transcribeAudio(wavBytes: ByteArray): String {
+        val url = "${BASE_URL}asr"
+        val body = wavBytes.toRequestBody("audio/wav".toMediaType())
+        val httpRequest = Request.Builder()
+            .url(url)
+            .post(body)
+            .build()
+        return withContext(Dispatchers.IO) {
+            val call = okHttpClient.newCall(httpRequest)
+            try {
+                call.execute().use { response ->
+                    if (!response.isSuccessful) {
+                        throw IOException("ASR HTTP ${response.code}")
+                    }
+                    val raw = response.body?.string().orEmpty()
+                    val obj = com.google.gson.JsonParser.parseString(raw).asJsonObject
+                    obj.get("text")?.asString?.trim().orEmpty()
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                call.cancel()
+                throw e
+            }
         }
     }
 }

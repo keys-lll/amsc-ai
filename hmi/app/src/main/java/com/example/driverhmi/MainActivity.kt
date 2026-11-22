@@ -287,6 +287,7 @@ fun CockpitLayout() {
     val speechRecognizer = remember(context) {
         SpeechRecognizer.createSpeechRecognizer(context)
     }
+    val npuRecorder = remember { NpuAudioRecorder() }
     // 2026-10-06修改（模擬器實測）：「偏好離線」改成可切換的旗標。
     // 原本一律 PREFER_OFFLINE=true，以為沒有離線包會自動退回線上，實測不會——沒有離線中文包的裝置
     // 直接回錯誤 13（語言包不可用）就結束了。所以第一次用離線，失敗就把旗標關掉、改線上再聽一次
@@ -349,26 +350,54 @@ fun CockpitLayout() {
         mainHandler.postDelayed(task, delayMs)
     }
 
-    // 2026-10-02修改（設計文件§3.1）：聆聽失敗（沒辨識器、啟動例外）也要告訴狀態機，否則流程會卡在 Listening
+    // 使用 RK3588 NPU（SenseVoice RKNN）進行本地離線語音辨識，不依賴 Google SpeechRecognizer
     fun startFormalListening() {
-        if (SpeechRecognizer.isRecognitionAvailable(context)) {
-            try {
-                conversationHint = "正在聆聽，請開始說話…"
-                conversationError = false
-                isListening = true
-                voiceRuntime.sttStartedAt = SystemClock.elapsedRealtime()  // 2026-10-18新增
-                speechRecognizer.startListening(buildSpeechIntent(sttPreferOffline))
-            } catch (e: Exception) {
-                isListening = false
-                conversationHint = "無法啟動語音辨識，請改用下方文字框輸入後按「送出」"
-                conversationError = true
-                // 2026-10-03修改（必修1）：啟動就失敗＝重問也沒用，改走 SttUnavailable，退回文字輸入
-                mainHandler.post { dispatchHolder.fn(VoiceEvent.SttUnavailable) }
-            }
-        } else {
-            conversationHint = "此裝置沒有可用的語音辨識服務，請改用下方文字框輸入後按「送出」"
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            isListening = false
+            conversationHint = "需要麥克風權限才能使用語音輸入"
             conversationError = true
             mainHandler.post { dispatchHolder.fn(VoiceEvent.SttUnavailable) }
+            return
+        }
+        voiceRuntime.asrJob?.cancel()
+        val episodeAtListen = voiceFlow.currentEpisode
+        conversationHint = "正在聆聽（NPU 語音），請開始說話…"
+        conversationError = false
+        isListening = true
+        voiceRuntime.asrJob = coroutineScope.launch {
+            try {
+                val wav = withContext(Dispatchers.IO) { npuRecorder.recordWavBlocking() }
+                isListening = false
+                if (voiceFlow.currentEpisode != episodeAtListen) return@launch
+                if (wav == null) {
+                    conversationHint = "沒有聽到語音，請再試一次"
+                    conversationError = true
+                    dispatchHolder.fn(VoiceEvent.NoSpeech)
+                    return@launch
+                }
+                conversationHint = "RK3588 NPU 語音辨識中…"
+                val text = ApiClient.transcribeAudio(wav)
+                if (voiceFlow.currentEpisode != episodeAtListen) return@launch
+                if (text.isNotBlank()) {
+                    conversationHint = "語音輸入：$text"
+                    conversationError = false
+                    heardHolder.fn(text, SaidHow.VOICE)
+                } else {
+                    conversationHint = "沒有辨識到內容，請再試一次"
+                    conversationError = true
+                    dispatchHolder.fn(VoiceEvent.NoSpeech)
+                }
+            } catch (e: CancellationException) {
+                isListening = false
+                throw e
+            } catch (e: Exception) {
+                isListening = false
+                if (voiceFlow.currentEpisode == episodeAtListen) {
+                    conversationHint = "NPU 語音辨識失敗，請確認開發板連線或改用文字輸入"
+                    conversationError = true
+                    dispatchHolder.fn(VoiceEvent.SttUnavailable)
+                }
+            }
         }
     }
 
@@ -1126,7 +1155,10 @@ fun CockpitLayout() {
                 is VoiceAction.Stop -> {
                     // 2026-10-06新增：待命辨識一起停（警示要開口了，麥克風不能還在找「小安」）
                     stopStandbyListening()
-                    // 取消進行中的 /respond，舊 episode 的回覆就不會晚到污染狀態機
+                    // 取消進行中的 /respond 與 NPU 錄音辨識
+                    npuRecorder.requestStop()
+                    voiceRuntime.asrJob?.cancel()
+                    voiceRuntime.asrJob = null
                     voiceRuntime.sendJob?.cancel()
                     voiceRuntime.sendJob = null
                     // 讓被打斷的 utterance 之後的 callback 全部對不上 id 而被忽略
@@ -1353,7 +1385,11 @@ fun CockpitLayout() {
                     onConversationInputChange = { conversationInput = it },
                     // 2026-10-02修改（設計文件§3.1）：待機 → ManualStart；進行中 → ManualStop，全部交給狀態機
                     onMicrophoneClick = {
-                        if (voiceFlow.phase != Phase.Idle) {
+                        if (isListening) {
+                            // 正在 NPU 錄音中：再點一次立刻結束錄音並送去辨識
+                            npuRecorder.requestStop()
+                            conversationHint = "RK3588 NPU 語音辨識中…"
+                        } else if (voiceFlow.phase != Phase.Idle) {
                             dispatch(VoiceEvent.ManualStop)
                             conversationHint = "即時語音對話已結束"
                         } else if (
@@ -2369,6 +2405,8 @@ class VoiceRuntime {
     var sttStartedAt: Long = 0L
     // 進行中的 /respond 協程，Stop 時要取消
     var sendJob: Job? = null
+    // 進行中的 NPU 錄音＋辨識協程，Stop 時要取消
+    var asrJob: Job? = null
     // 每 10 秒位置迴圈的取消訊號
     var locationSignal: CancellationSignal? = null
     // 2026-10-06新增（喚醒詞）：目前這次辨識是不是「待命找小安」（true）而不是狀態機要的「正式聽一句」（false）。

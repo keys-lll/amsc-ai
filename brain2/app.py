@@ -1346,6 +1346,27 @@ def _stream_open_question_response(
     )
 
 
+@app.route("/asr", methods=["POST"])
+def asr_transcribe():
+    """Proxy 16kHz mono WAV audio from HMI to the local RK3588 NPU SenseVoice ASR server."""
+    asr_url = os.environ.get("RK3588_ASR_URL", "http://127.0.0.1:8089").rstrip("/")
+    audio_bytes = request.get_data()
+    if not audio_bytes:
+        return jsonify({"error": "empty audio", "text": ""}), 400
+    try:
+        r = requests.post(
+            f"{asr_url}/asr",
+            data=audio_bytes,
+            headers={"Content-Type": "audio/wav"},
+            timeout=20,
+        )
+        r.raise_for_status()
+        data = r.json()
+        return jsonify({"text": str(data.get("text", "")).strip()})
+    except Exception as exc:
+        return jsonify({"error": f"ASR unavailable: {exc}", "text": ""}), 503
+
+
 @app.route("/respond/stream", methods=["POST"])
 def respond_stream():
     """Streaming variant of /respond: emits NDJSON delta chunks for open questions and a final done payload."""
