@@ -19,16 +19,23 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import okhttp3.HttpUrl.Companion.toHttpUrl
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.ByteArrayOutputStream
+import java.net.DatagramPacket
+import java.net.DatagramSocket
+import java.net.InetAddress
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.util.concurrent.Executors
-import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 
-/** Capture only while the activity is visible. One frame upload at a time, no backlog. */
+private const val CAMERA_MAX_DIM = 320
+private const val CAMERA_JPEG_QUALITY = 45
+private const val CAMERA_MIN_INTERVAL_MS = 66L  // up to ~15 FPS over UDP (no TCP RTT wait)
+private const val UDP_CHUNK_PAYLOAD = 1200      // MTU-safe payload size (avoids Wi-Fi hotspot fragmentation)
+private const val UDP_HEADER_SIZE = 12          // "AMSC"(4) + frameId(4) + chunkIdx(2) + totalChunks(2)
+
+/** Capture only while the activity is visible. Streams compressed JPEG over MTU-safe chunked UDP. */
 @Composable
 fun AndroidCameraControl(modifier: Modifier = Modifier) {
     val context = LocalContext.current
@@ -43,12 +50,10 @@ fun AndroidCameraControl(modifier: Modifier = Modifier) {
     DisposableEffect(enabled, owner, baseUrl) {
         if (!enabled) return@DisposableEffect onDispose { }
         val executor = Executors.newSingleThreadExecutor()
-        val client = OkHttpClient.Builder().connectTimeout(2, TimeUnit.SECONDS)
-            .readTimeout(2, TimeUnit.SECONDS).writeTimeout(2, TimeUnit.SECONDS)
-            .callTimeout(3, TimeUnit.SECONDS).build()
-        // Camera receiver runs next to brain1, on the same host as brain2 by default.
-        val endpoint = baseUrl.toHttpUrl().newBuilder()
-            .port(DEFAULT_CAMERA_PORT).encodedPath("/camera/frame").query(null).build()
+        val targetHost = baseUrl.toHttpUrl().host
+        val socket = DatagramSocket()
+        var targetAddr: InetAddress? = null
+        val frameSeq = AtomicInteger(0)
         val analysis = ImageAnalysis.Builder()
             .setTargetResolution(android.util.Size(CAMERA_MAX_DIM, 240))
             .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build()
@@ -63,15 +68,18 @@ fun AndroidCameraControl(modifier: Modifier = Modifier) {
                 val now = SystemClock.elapsedRealtime()
                 if (now - lastFrame >= CAMERA_MIN_INTERVAL_MS) {
                     lastFrame = now
+                    val addr = targetAddr ?: InetAddress.getByName(targetHost).also { targetAddr = it }
                     val jpeg = cameraJpeg(image)
-                    val request = Request.Builder().url(endpoint)
-                        .post(jpeg.toRequestBody("image/jpeg".toMediaType())).build()
-                    client.newCall(request).execute().use { response ->
-                        report(if (response.isSuccessful) "相機傳送中" else "影像連線錯誤 ${response.code}")
-                    }
+                    val fid = frameSeq.incrementAndGet()
+                    sendUdpJpeg(socket, addr, DEFAULT_CAMERA_PORT, fid, jpeg)
+                    report("相機傳送中 (UDP)")
                 }
-            } catch (_: Exception) { report("影像連線中斷") }
-            finally { image.close() }
+            } catch (_: Exception) {
+                targetAddr = null
+                report("影像連線中斷")
+            } finally {
+                image.close()
+            }
         }
         val future = ProcessCameraProvider.getInstance(context)
         future.addListener({
@@ -92,9 +100,8 @@ fun AndroidCameraControl(modifier: Modifier = Modifier) {
             disposed.set(true)
             analysis.clearAnalyzer()
             provider?.unbind(analysis)
-            client.dispatcher.cancelAll()
+            try { socket.close() } catch (_: Exception) { }
             executor.shutdownNow()
-            client.connectionPool.evictAll()
         }
     }
     Button(modifier = modifier, onClick = {
@@ -105,9 +112,32 @@ fun AndroidCameraControl(modifier: Modifier = Modifier) {
     }) { Text(if (enabled) "$state · 停止" else "$state · 開啟") }
 }
 
-private const val CAMERA_MAX_DIM = 320
-private const val CAMERA_JPEG_QUALITY = 45
-private const val CAMERA_MIN_INTERVAL_MS = 100L
+private fun sendUdpJpeg(
+    socket: DatagramSocket,
+    address: InetAddress,
+    port: Int,
+    frameId: Int,
+    jpeg: ByteArray
+) {
+    val totalChunks = (jpeg.size + UDP_CHUNK_PAYLOAD - 1) / UDP_CHUNK_PAYLOAD
+    if (totalChunks <= 0 || totalChunks > 128) return
+    val packetBuf = ByteArray(UDP_HEADER_SIZE + UDP_CHUNK_PAYLOAD)
+    val header = ByteBuffer.wrap(packetBuf, 0, UDP_HEADER_SIZE).order(ByteOrder.BIG_ENDIAN)
+    for (chunkIdx in 0 until totalChunks) {
+        val offset = chunkIdx * UDP_CHUNK_PAYLOAD
+        val len = minOf(UDP_CHUNK_PAYLOAD, jpeg.size - offset)
+        header.clear()
+        header.put('A'.code.toByte())
+        header.put('M'.code.toByte())
+        header.put('S'.code.toByte())
+        header.put('C'.code.toByte())
+        header.putInt(frameId)
+        header.putShort(chunkIdx.toShort())
+        header.putShort(totalChunks.toShort())
+        System.arraycopy(jpeg, offset, packetBuf, UDP_HEADER_SIZE, len)
+        socket.send(DatagramPacket(packetBuf, UDP_HEADER_SIZE + len, address, port))
+    }
+}
 
 /** Fast single-pass native conversion + downscale + JPEG compression for low-latency Wi-Fi streaming. */
 private fun cameraJpeg(image: ImageProxy): ByteArray {
