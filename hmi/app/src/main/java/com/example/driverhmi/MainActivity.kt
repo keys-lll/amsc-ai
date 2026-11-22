@@ -1097,18 +1097,8 @@ fun CockpitLayout() {
                 is VoiceAction.Send -> {
                     // 先取消上一個還在飛的請求；Job 存起來，Stop 時才取消得到
                     voiceRuntime.sendJob?.cancel()
-                    // 2026-10-03新增（必修3）：送出後唸「好，我查一下」填補等待。
-                    // 2026-10-18改（使用者：不要每句都說）：不再「一律立刻唸」，改成排程 ACK_DELAY_MS 後才唸；
-                    // 快路徑（導航規則、取消、本地規則，約 0.1 秒）回覆先到會把排程拔掉（見 Speak 動作），駕駛就不會聽到多餘的確認句；
-                    // 慢路徑（雲端 3 秒以上）仍會在 0.8 秒時開口，不會面對長時間沉默。
-                    // 唸的時候用 QUEUE_ADD：此時在 Sending 階段，佇列通常是空的；萬一有東西在唸也只是排隊，絕不會 FLUSH 掉警示語音
                     voiceRuntime.ackPending?.let { mainHandler.removeCallbacks(it) }
-                    val ackTask = Runnable {
-                        voiceRuntime.ackPending = null
-                        speakAck()
-                    }
-                    voiceRuntime.ackPending = ackTask
-                    mainHandler.postDelayed(ackTask, ACK_DELAY_MS)
+                    voiceRuntime.ackPending = null
                     voiceRuntime.sendJob = coroutineScope.launch {
                         sendConversationMessage(action.reply, fromVoice = true)
                     }

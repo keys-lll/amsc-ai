@@ -600,10 +600,6 @@ class VoiceFlowTest {
         assertTrue(f.handle(VoiceEvent.HeardNothing).isEmpty())
         assertEquals(Phase.Idle, f.phase)
     }
-
-    @Test fun ackPhraseIsFixed() {
-        assertEquals("好，我查一下", ACK_PHRASE)
-    }
 }
 
 
