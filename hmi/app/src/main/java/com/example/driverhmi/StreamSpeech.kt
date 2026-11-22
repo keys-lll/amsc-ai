@@ -4,13 +4,14 @@ import com.google.gson.Gson
 import com.google.gson.JsonParser
 
 /**
- * 串流語音斷句緩衝：邊收模型輸出邊切出可立即餵給 TTS 的自然句子。
- * - 遇到強標點（。！？；!?;\n）立即切句
- * - 遇到逗號／頓號／冒號（，,、：:）且目前累積長度達 minClauseChars 時也切句，避免長句延遲開口
+ * 串流語音斷句緩衝：邊收模型輸出邊切出可立即餵給 TTS 的流暢段落。
+ * - 第一句為求低延遲，遇到句末標點或滿 firstClauseMinChars 遇逗號即先開口
+ * - 開口後不再於逗號拆段（避免每段 QUEUE_ADD 之間出現 TTS 合成停頓），
+ *   改為累積至 minSentenceChars 且遇到句末標點（。！？；!?;\n）才送下一段，讓語氣更連貫。
  */
 class StreamSpeechBuffer(
-    private val minClauseChars: Int = 12,
-    private val firstClauseMinChars: Int = 6
+    private val minSentenceChars: Int = 28,
+    private val firstClauseMinChars: Int = 10
 ) {
     private val buf = StringBuilder()
     private var emittedAny = false
@@ -20,12 +21,18 @@ class StreamSpeechBuffer(
         val ready = mutableListOf<String>()
         for (ch in delta) {
             buf.append(ch)
-            val isHardBreak = ch == '。' || ch == '！' || ch == '？' ||
-                ch == '!' || ch == '?' || ch == '；' || ch == ';' || ch == '\n'
+            val isSentenceEnd = ch == '。' || ch == '！' || ch == '？' ||
+                ch == '!' || ch == '?' || ch == '；' || ch == ';'
+            val isNewline = ch == '\n'
             val isSoftBreak = ch == '，' || ch == ',' || ch == '、' || ch == '：' || ch == ':'
-            val threshold = if (emittedAny) minClauseChars else firstClauseMinChars
-            if (isHardBreak || (isSoftBreak && buf.length >= threshold)) {
-                val sentence = buf.toString().trim()
+
+            val shouldEmit = if (!emittedAny) {
+                isSentenceEnd || isNewline || (isSoftBreak && buf.length >= firstClauseMinChars)
+            } else {
+                (isSentenceEnd && buf.length >= minSentenceChars) || (isNewline && buf.length >= minSentenceChars)
+            }
+            if (shouldEmit) {
+                val sentence = buf.toString().replace(Regex("\\s+"), " ").trim()
                 buf.setLength(0)
                 if (sentence.isNotEmpty()) {
                     emittedAny = true
@@ -37,7 +44,7 @@ class StreamSpeechBuffer(
     }
 
     fun flush(): String? {
-        val remaining = buf.toString().trim()
+        val remaining = buf.toString().replace(Regex("\\s+"), " ").trim()
         buf.setLength(0)
         return remaining.ifEmpty { null }
     }

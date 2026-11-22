@@ -8,28 +8,27 @@ import org.junit.Test
 class StreamSpeechTest {
 
     @Test
-    fun splitsOnSentencePunctuationImmediately() {
-        val buf = StreamSpeechBuffer()
+    fun splitsFirstSentenceQuicklyThenMergesSubsequentClauses() {
+        val buf = StreamSpeechBuffer(minSentenceChars = 20, firstClauseMinChars = 8)
         assertEquals(emptyList<String>(), buf.append("你好"))
-        assertEquals(listOf("你好，我是小安。"), buf.append("，我是小安。今天"))
-        assertEquals(listOf("今天天氣很好！"), buf.append("天氣很好！"))
+        assertEquals(listOf("你好，我是小安。"), buf.append("，我是小安。"))
+        // After first utterance, commas and short sentences are merged to avoid TTS gaps
+        assertEquals(emptyList<String>(), buf.append("今天天氣很好，"))
+        assertEquals(emptyList<String>(), buf.append("路況很順。"))
+        assertEquals(
+            listOf("今天天氣很好，路況很順。記得保持輕鬆的心情喔！"),
+            buf.append("記得保持輕鬆的心情喔！")
+        )
         assertNull(buf.flush())
     }
 
     @Test
-    fun splitsLongClauseOnCommaOnceThresholdReached() {
-        val buf = StreamSpeechBuffer(minClauseChars = 10, firstClauseMinChars = 10)
+    fun firstClauseStartsSpeakingOnCommaWhenLongEnough() {
+        val buf = StreamSpeechBuffer(minSentenceChars = 24, firstClauseMinChars = 8)
         assertEquals(emptyList<String>(), buf.append("短句，"))
-        assertEquals(listOf("短句，這是一段比較長的說明，"), buf.append("這是一段比較長的說明，最後"))
-        assertEquals("最後", buf.flush())
-    }
-
-    @Test
-    fun firstClauseStartsSpeakingEarlierOnComma() {
-        val buf = StreamSpeechBuffer(minClauseChars = 12, firstClauseMinChars = 6)
-        assertEquals(listOf("週末想放鬆一下，"), buf.append("週末想放鬆一下，"))
-        assertEquals(emptyList<String>(), buf.append("這句較短，"))
-        assertEquals(listOf("這句較短，累積超過十二字才切，"), buf.append("累積超過十二字才切，"))
+        assertEquals(listOf("短句，週末想出去放鬆一下，"), buf.append("週末想出去放鬆一下，"))
+        assertEquals(emptyList<String>(), buf.append("後續逗號不拆段，繼續累積"))
+        assertEquals("後續逗號不拆段，繼續累積", buf.flush())
     }
 
     @Test
