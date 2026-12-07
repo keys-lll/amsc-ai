@@ -45,6 +45,7 @@ class FatigueGauge:
         self._peak0 = 0.0               # 峰值在 _peak_t0 那一刻的值
         self._peak_t0: float | None = None
         self._open_streak = 0           # 連續睜眼幀數（睜眼恢復時加速清除閉眼累積）
+        self._smoothed = 0.0            # 非對稱 EMA 平滑器（上升慢、下降快）
 
     # ---- 趨勢值 ----
     def push(self, t: float, ear_norm: float, eye_available: bool) -> None:
@@ -79,6 +80,9 @@ class FatigueGauge:
             self._n_avail -= int(a)
             self._n_closed -= int(c)
         self._update_trend(t)
+        raw_target = max(self._trend or 0.0, self.peak)
+        alpha = 0.12 if raw_target > self._smoothed else 0.30
+        self._smoothed += alpha * (raw_target - self._smoothed)
 
     def _update_trend(self, t: float) -> None:
         cfg = self._cfg
@@ -159,6 +163,5 @@ class FatigueGauge:
 
     @property
     def value(self) -> int:
-        """儀表值 = round(max(trend 或 0, peak))，夾在 0–100。"""
-        v = max(self._trend or 0.0, self.peak)
-        return int(min(100, max(0, round(v))))
+        """儀表值 = round(平滑後數值)，夾在 0–100。"""
+        return int(min(100, max(0, round(self._smoothed))))
