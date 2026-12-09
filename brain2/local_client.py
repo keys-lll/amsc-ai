@@ -158,29 +158,12 @@ def build_open_question_prompt(reply_text: str, poi_context: str | None = None, 
     # 在安全情境下很危險
     # 2026-09-29再新增：跟 cloud_client.py 同樣邏輯，把 app.py 用
     # nearby_stops_client 查到的真實資料當作唯一可講的具體資訊餵給AI
-    poi_note = ""
+    parts = [reply_text]
     if poi_context:
-        poi_note = (
-            f"\n系統剛剛查到的真實資料：「{poi_context}」。"
-            "請根據這份真實資料回答，不要編造這份資料以外的任何細節。"
-        )
-    # 2026-10-05新增：跟 cloud_client 同樣，把判斷端已知的環境資料（天氣、時段、最近超商）餵給本地模型
+        parts.append(f"附近地點參考：{poi_context}")
     if env_context:
-        poi_note += f"\n系統目前知道的環境資料：「{env_context}」。可以引用，但同樣不要編造其他細節。"
-    return (
-        CARING_TONE +
-        "你是車內的駕駛安全語音助理，正在跟駕駛對話，語氣溫柔貼心。"
-        "重要限制：除了系統明確提供給你的真實資料之外，"
-        "你沒有其他即時地圖、導航或車輛位置資料，"
-        "不能編造任何具體地址、路線、距離或預估時間。"
-        "如果駕駛問的是需要即時導航/地圖資訊、而系統沒有提供對應真實資料，"
-        "要老實說你沒有這個資料，建議駕駛自己使用手機或車上導航查詢。"
-        f"{poi_note}\n"
-        f"駕駛剛剛問：「{reply_text}」。\n"
-        "請以繁體中文完整回答，先直接回答重點，再說明原因、具體做法和適用條件。"
-        "依問題需要提供細節、步驟或例子，可分段或條列，通常約 300 至 600 字；簡單問題不必湊字數。"
-        "不要輸出思考過程，不要加模型來源標記；不知道的資訊請明確說明。"
-    )
+        parts.append(f"環境資訊：{env_context}")
+    return "\n".join(parts)
 
 
 def answer_open_question_local(
