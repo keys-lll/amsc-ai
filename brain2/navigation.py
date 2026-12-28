@@ -50,15 +50,22 @@ _CHANGE_CUES = ("換", "改")
 
 # 「去／到／導航到…＋地名」的句型。前綴允許口語贅詞；觸發詞長的排前面
 _NAMED_RE = re.compile(
-    r"^(?:好|嗯|喔|對|那|我|們|要|想|就|還是|直接|幫|請|麻煩|先|改|換)*"
+    r"^(?:好|嗯|喔|對|那|我|們|要|想|就|還是|直接|幫|請|麻煩|先|改|換|開始|馬上|立刻|現在)*"
     # 2026-10-05新增：駕駛也會說「規劃路線到／規劃去」
-    r"(?:規劃路線到|規劃路線去|規劃到|規劃去|導航到|導航去|導航至|帶我去|帶我到|前往|導航|去|到)(.*)$"
+    r"(?:規劃路線到|規劃路線去|規劃到|規劃去|導航到|導航去|導航至|帶我去|帶我過去|帶我到|前往|導航|去|到)(.*)$"
 )
 _TRAILING_RE = re.compile(r"(?:吧|啦|啊|喔|謝謝|好嗎|可以嗎|一下|就好|好了|謝啦)+$")
 _ASK_WORDS = ("目的地", "地方", "別的", "其他", "導航")
 _GENERIC_MODIFIER_RE = re.compile(r"^(?:最近的|附近的|最近|附近|一間|一個|一家|個|間|家|找個|找|上個|上|看看)+")
 # 「去」後面接的不是地名的情形
-_PRONOUN_REST = {"那", "那裡", "那邊", "那間", "那個", "那家", "這", "這裡", "這邊", "這間", "這個", "這家", "原本的地方"}
+_PRONOUN_REST = {
+    "那", "那裡", "那邊", "那兒", "那間", "那個", "那家",
+    "這", "這裡", "這邊", "這間", "這個", "這家", "過去",
+    "原本的地方", "路線", "這條", "這條路線", "這條路",
+    "目前路線", "目前的路線", "目前出現的路線", "現在的路線",
+    "這個路線", "上面那個", "剛剛那個", "剛才那個", "現在這個",
+    "目的地", "這個目的地", "那個目的地",
+}
 _NOT_A_PLACE = ("哪", "休息", "睡", "累", "睏", "廁所", "多久", "多遠", "什麼")
 
 # 這兩類關鍵字太容易出現在非導航的句子（「我想停車休息」「加油！」），
@@ -234,6 +241,24 @@ def detect_midway_change(text: str) -> tuple[str, str | None]:
     if kind in ("change_type", "named", "ask"):
         return (kind, value)
     return ("none", None)
+
+
+_NAV_INTENT_CUES = ("導航", "帶我去", "帶我過去", "帶我到", "帶路", "路線")
+
+
+def is_start_current_route_request(text: str) -> bool:
+    """判斷駕駛是否要求直接導航到目前畫面上已出現的路線（如「幫我導航」「開始導航」「導航過去」「導航到目前路線」）。"""
+    cleaned = _clean(normalize_stt(text))
+    if not cleaned or is_distress(cleaned) or is_decline(cleaned):
+        return False
+    if any(w in cleaned for w in _QUESTION_WORDS):
+        return False
+    if not any(cue in cleaned for cue in _NAV_INTENT_CUES):
+        return False
+    if cleaned in ("幫我帶路", "帶路", "直接帶路", "導航", "開始導航", "幫我導航", "請幫我導航", "直接導航"):
+        return True
+    kind, _ = classify_nav_reply(cleaned)
+    return kind == "confirm"
 
 
 # 2026-10-03修正（駕駛實測 D-1）：沒有待答問題時的客套回應（「好」「嗯好」「知道了」「OK」「了解」）。

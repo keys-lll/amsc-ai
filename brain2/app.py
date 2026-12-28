@@ -59,8 +59,12 @@ from brain2.nearby_stops_client import (
     trip_breaker,
 )
 from brain2.navigation import (
+    ask_destination,
     is_distress,
+    is_start_current_route_request,
+    propose as propose_navigation,
     start as start_navigation,
+    start_message as nav_start_message,
     is_acknowledgement,
     destination_from_record,
     handle_midway_change,
@@ -157,6 +161,9 @@ _alert_episode_version = 0
 # 這個時間只維持「顯示/判斷用的priority」，不影響快速路徑本身的即時性
 URGENT_HOLD_SECONDS = 15
 _urgent_hold_until = 0.0
+# 連續 urgent 警示之間至少間隔 25 秒，避免駕駛剛解除警示又立刻重複彈出
+URGENT_COOLDOWN_SECONDS = 25
+_last_urgent_episode_at = 0.0
 # 2026-10-03必修（判斷端 4）：大腦①超過這麼多秒沒送任何 /detect 就視為「看不到駕駛」，urgent 不自動降級
 BRAIN1_STALE_SECONDS = 5
 
@@ -326,6 +333,9 @@ _conversation_extended = False
 # 變數一樣受 _conversation_lock 保護，/detect 偵測到新的 urgent 事件時一併重置——
 # 舊事件的提議不能混進新事件的對話（駕駛可能早就停好車、換了一段旅程）
 _nav_pending: dict | None = None
+# 記住目前地圖畫面上顯示的路線目的地（即使提議逾時或有新警示也不清空，僅在明確取消或 demo reset 時清掉），
+# 讓駕駛說「幫我導航」時可以直接導航到畫面上目前出現的路線
+_last_route_destination: dict | None = None
 _nav_turns = 0
 # 2026-10-02新增（導航 fix round 1）：剛問過「要改去哪裡？」，下一句當換類型／地名解析
 _nav_asking = False
@@ -965,7 +975,7 @@ def detect():
     global _background_busy, _environmental_busy, _conversation_turn, _conversation_extended, _episode_answered
     global _pending_signal_type, _pending_signal_count
     global _alert_needs_background, _pending_background_args
-    global _last_raw_priority, _last_detect_at, _gauge_ready
+    global _last_raw_priority, _last_detect_at, _gauge_ready, _last_urgent_episode_at
     # get_json(silent=True)：如果視覺隊友傳來的根本不是合法的 JSON，
     # 不要讓程式直接報錯崩潰，改成拿到 None，我們自己接手處理
     data = request.get_json(silent=True) or {}
@@ -1039,6 +1049,13 @@ def detect():
         # 故意讓「顯示/判斷用」的 fast_priority 先繼續維持在urgent，直到維持
         # 時間過了才真的讓它降下來
         was_held_urgent = now < _urgent_hold_until
+        if (
+            raw_priority == "urgent"
+            and not was_held_urgent
+            and _last_urgent_episode_at > 0.0
+            and (now - _last_urgent_episode_at) < URGENT_COOLDOWN_SECONDS
+        ):
+            raw_priority = "normal"
         if raw_priority == "urgent":
             _urgent_hold_until = now + URGENT_HOLD_SECONDS
             fast_priority = "urgent"
@@ -1088,6 +1105,7 @@ def detect():
         # 好幾次，每次都重置會讓正在進行中的「還好嗎」對話一直被打斷、永遠
         # 問不完。改成只在真的是新episode時才重置一次
         if fast_priority == "urgent" and is_new_episode:
+            _last_urgent_episode_at = now
             with _conversation_lock:
                 _conversation_turn = 0
                 _conversation_extended = False
@@ -1246,6 +1264,18 @@ def _answer_open_question(reply_text: str, lat, lon) -> str:
             )
         except Exception:
             poi_context = None
+        try:
+            record = _poi_call(
+                lambda: find_nearest_poi_record(poi_type, lat=lat, lon=lon),
+                min(NAV_LOOKUP_TIMEOUT_SECONDS, _remaining_budget()),
+            )
+            if record and record.get("lat") is not None and record.get("lon") is not None:
+                dest = destination_from_record(record)
+                with _conversation_lock:
+                    global _last_route_destination
+                    _last_route_destination = dest
+        except Exception:
+            pass
         _note_timing("poi", poi_started)
         # 2026-10-03修正（修正輪 Minor）：開放問答的 POI 來源也記進決策 log（原本一律 poi=none）
         _note(poi=_poi_log_value(poi_context))
@@ -1286,6 +1316,7 @@ def _stream_open_question_response(
     """Stream an open-question answer as NDJSON (delta chunks + final done payload)."""
     poi_type = detect_poi_query(reply_text)
     poi_context = None
+    proposed_nav = None
     if poi_type is not None:
         poi_started = time.monotonic()
         try:
@@ -1295,6 +1326,19 @@ def _stream_open_question_response(
             )
         except Exception:
             poi_context = None
+        try:
+            record = _poi_call(
+                lambda: find_nearest_poi_record(poi_type, lat=lat, lon=lon),
+                min(NAV_LOOKUP_TIMEOUT_SECONDS, _remaining_budget()),
+            )
+            if record and record.get("lat") is not None and record.get("lon") is not None:
+                dest = destination_from_record(record)
+                proposed_nav = propose_navigation(dest)
+                with _conversation_lock:
+                    global _last_route_destination
+                    _last_route_destination = dest
+        except Exception:
+            pass
         _note_timing("poi", poi_started)
         _note(poi=_poi_log_value(poi_context))
 
@@ -1334,7 +1378,7 @@ def _stream_open_question_response(
             "intent_confidence": intent_confidence,
             "intent_source": intent_source,
             "intent_normalized": intent_normalized,
-            "navigation": None,
+            "navigation": proposed_nav,
             "source": source,
         }
         yield json.dumps(done_payload, ensure_ascii=False) + "\n"
@@ -1425,7 +1469,7 @@ def _log_decision(response) -> None:
 
 
 def _respond_impl(stream_open_question: bool = False):
-    global _conversation_turn, _conversation_extended, _nav_reproposals, _episode_answered
+    global _conversation_turn, _conversation_extended, _nav_reproposals, _episode_answered, _last_route_destination
     # 這支API是D區塊的最後一環：urgent警示後，HMI（未來）會用語音問駕駛
     # 「還好嗎」，把駕駛的回答傳到這裡，判斷意圖、決定怎麼回應。
     # 2026-09-23 起支援多輪對話：意圖含糊時會主動追問，不是問一次就結束，
@@ -1545,7 +1589,8 @@ def _respond_impl(stream_open_question: bool = False):
         nav_turns = _nav_turns
         nav_asking = _nav_asking
         episode_answered = _episode_answered
-        # 等太久沒回的提議／追問靜默放掉（視為沒有導航狀態）
+        last_route_dest = _last_route_destination
+        # 等太久沒回的提議／追問靜默放掉（視為沒有導航狀態，但保留地圖已顯示的 _last_route_destination）
         if (nav_pending is not None or nav_asking) and time.monotonic() - _nav_since > NAV_WAIT_TIMEOUT_SECONDS:
             _nav_reset_locked()
             nav_pending, nav_turns, nav_asking = None, 0, False
@@ -1570,6 +1615,47 @@ def _respond_impl(stream_open_question: bool = False):
 
     if nav_pending is not None or nav_asking:
         nav_result = handle_waiting_reply(data["reply"], nav_pending, nav_turns, _nav_lookup, asking=nav_asking)
+    elif is_start_current_route_request(data["reply"]):
+        # 駕駛說「幫我導航 / 開始導航 / 導航過去」→ 直接導航到目前地圖上已出現的路線
+        if last_route_dest is not None and last_route_dest.get("name"):
+            nav_result = {
+                "handled": True,
+                "message": nav_start_message(last_route_dest),
+                "navigation": start_navigation(last_route_dest),
+                "conversation_over": True,
+                "pending": None,
+                "turns": 0,
+                "asking": False,
+                "alert_sound": False,
+            }
+        else:
+            fallback_record = _poi_call(
+                lambda: _lookup_rest_stop(lat, lon),
+                min(NAV_LOOKUP_TIMEOUT_SECONDS, _remaining_budget()),
+            )
+            if fallback_record is not None:
+                dest = destination_from_record(fallback_record)
+                nav_result = {
+                    "handled": True,
+                    "message": nav_start_message(dest),
+                    "navigation": start_navigation(dest),
+                    "conversation_over": True,
+                    "pending": None,
+                    "turns": 0,
+                    "asking": False,
+                    "alert_sound": False,
+                }
+            else:
+                nav_result = {
+                    "handled": True,
+                    "message": "目前畫面上沒有路線，請問您要導航到哪裡？",
+                    "navigation": ask_destination(),
+                    "conversation_over": False,
+                    "pending": None,
+                    "turns": 0,
+                    "asking": True,
+                    "alert_sound": False,
+                }
     else:
         nav_result = handle_midway_change(data["reply"], _nav_lookup)
 
@@ -1580,6 +1666,14 @@ def _respond_impl(stream_open_question: bool = False):
             if _nav_version == nav_version:
                 _nav_set_locked(nav_result["pending"], nav_result["turns"], nav_result["asking"])
                 nav_version = _nav_version  # 自己剛寫的，後面「意圖流程」的寫入要以新版本為準
+            nav_obj = nav_result.get("navigation")
+            if isinstance(nav_obj, dict):
+                nav_act = nav_obj.get("action")
+                nav_dest = nav_obj.get("destination")
+                if nav_act in ("propose", "start") and isinstance(nav_dest, dict) and nav_dest.get("name"):
+                    _last_route_destination = nav_dest
+                elif nav_act == "cancel":
+                    _last_route_destination = None
             if nav_result["handled"]:
                 if nav_result["conversation_over"]:
                     _episode_answered = True
@@ -1841,6 +1935,9 @@ def _respond_impl(stream_open_question: bool = False):
             # 2026-10-02新增（導航）：提議送出 → 進入「等待導航確認」。對話沒結束，但這不是
             # 「追問」，所以追問輪數歸零；若本來就在等（重提同一個目的地），等待輪數維持不變
             _conversation_turn = 0
+            step_dest = step["navigation"].get("destination")
+            if isinstance(step_dest, dict) and step_dest.get("name"):
+                _last_route_destination = step_dest
             if _nav_version == nav_version:
                 if nav_pending is None:
                     _nav_set_locked(step["navigation"]["destination"], 0, False)
@@ -1987,9 +2084,10 @@ def reset_demo_state() -> None:
     global _result_version, _alert_episode_version, _urgent_hold_until, _current_alert_signal_type
     global _pending_signal_type, _pending_signal_count, _alert_needs_background, _pending_background_args
     global _last_raw_priority, _conversation_turn, _conversation_extended, _episode_answered
-    global _gauge_ready
+    global _gauge_ready, _last_urgent_episode_at, _last_route_destination
     with _result_lock:
         _gauge_ready = False  # 換場＝儀表重新計算，等大腦①下一次回報
+        _last_urgent_episode_at = 0.0
         # episode 編號「加一」而不是歸零：HMI 用「數字變了」當觸發，歸零後下一段 episode 若剛好
         # 又是 1，HMI 會以為沒變而不唸警示；加一同時讓還在跑的背景加值因版本不符而被丟棄，
         # 不會把舊的 urgent 文字寫回來（_result_version 同理，給環境問候那條背景用）
@@ -2020,6 +2118,7 @@ def reset_demo_state() -> None:
         _conversation_turn = 0
         _conversation_extended = False
         _episode_answered = False
+        _last_route_destination = None
         _nav_reset_locked()
     # 事件歷史（15 分鐘 3 次哈欠、60 秒 20 次閉眼的累積）也清掉，否則下一輪 demo 第一次哈欠就可能誤升 urgent
     clear_history()

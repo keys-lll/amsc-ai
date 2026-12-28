@@ -8,7 +8,7 @@ from brain2.weather_client import get_weather_context
 # inattention 沒有列在這裡，代表它目前沒有定義頻率規則，只有單次時間門檻
 FREQUENCY_THRESHOLDS = {
     "drowsiness": (60, 20),  # 一分鐘內20次
-    "yawning": (15 * 60, 3),  # 15分鐘內3次
+    "yawning": (15 * 60, 4),  # 15分鐘內4次
 }
 
 
@@ -23,11 +23,10 @@ def judge(
     if not detected:
         return "none"
 
-    # 閉眼（drowsiness）持續達 1.2 秒立即判定為緊急，避免駕駛真的閉眼卻未出現紅屏與語音警示；
-    # 分心（inattention）維持超過 2 秒才緊急，避免短暫看後照鏡誤報
-    if signal_type == "drowsiness" and duration_sec >= 1.2:
+    # 調低靈敏度以減少誤報：閉眼須持續達 2.5 秒、分心須持續達 3.0 秒才判定為緊急
+    if signal_type == "drowsiness" and duration_sec >= 2.5:
         return "urgent"
-    if signal_type == "inattention" and duration_sec > 2:
+    if signal_type == "inattention" and duration_sec >= 3.0:
         return "urgent"
 
     # 2026-10-03必修（判斷端 6，批判報告）：原本這裡有一條「打哈欠 >3 秒＋雨／霧／凌晨 → urgent」，
