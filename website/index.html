@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AMSC AI｜智慧座艙疲勞偵測系統</title>
+  <meta name="description" content="AMSC AI 智慧座艙疲勞偵測系統：RK3588 CPU+NPU 異質推論、MiniCPM5-15B-A2.5B 邊緣對話、SenseVoiceSmall CPU 語音辨識與 Android 車機即時串流互動。" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="bg-glow bg-glow-1"></div>
+  <div class="bg-glow bg-glow-2"></div>
+
+  <!-- Navigation -->
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="#top" class="brand">
+        <span class="brand-dots">
+          <i class="dot green"></i>
+          <i class="dot amber"></i>
+          <i class="dot red"></i>
+        </span>
+        <span class="brand-name">AMSC AI</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#video-demo">實機展示</a>
+        <a href="#architecture">系統架構</a>
+        <a href="#models">採用模型</a>
+        <a href="#optimization">主模型優化</a>
+        <a href="#voice-flow">語音閉環</a>
+        <a href="#android">車機 App</a>
+      </nav>
+      <div class="nav-actions">
+        <a href="https://github.com/keys-lll/amsc-ai" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-github" aria-label="前往 GitHub 專案">
+          <svg class="icon-gh" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.16 1.18a10.98 10.98 0 0 1 5.76 0c2.19-1.49 3.16-1.18 3.16-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.13 0 1.54-.01 2.78-.01 3.16 0 .31.21.67.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
+          GitHub
+        </a>
+        <a href="#demo" class="btn btn-sm btn-primary">互動體驗</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero + Interactive Cockpit Simulator -->
+  <main id="top">
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="eyebrow">III × 4SA × AMSC · SMART COCKPIT AI AGENT</div>
+          <h1>攝影機看見疲勞之後，<br /><span class="gradient-text">座艙會主動開口守護</span></h1>
+          <p class="hero-desc">
+            結合 <strong>RK3588 CPU + NPU 異質邊緣運算</strong> 與 <strong>Android 原生車機</strong>，
+            實現「即時疲勞偵測 → 主動語音關懷 → 本地大模型對話 → 休息站導航」完整閉環，
+            <strong>100% 離線可獨立運行</strong>。
+          </p>
+          <div class="hero-actions">
+            <a href="#video-demo" class="btn btn-primary">觀看實機展示影片</a>
+            <a href="https://github.com/keys-lll/amsc-ai" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-with-icon">
+              <svg class="icon-gh" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.16 1.18a10.98 10.98 0 0 1 5.76 0c2.19-1.49 3.16-1.18 3.16-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.13 0 1.54-.01 2.78-.01 3.16 0 .31.21.67.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
+              GitHub 專案
+            </a>
+            <a href="#architecture" class="btn btn-ghost">探索系統架構</a>
+          </div>
+          <div class="hero-stats">
+            <div class="stat">
+              <div class="stat-val">0.77s</div>
+              <div class="stat-lbl">MiniCPM5 首字延遲</div>
+            </div>
+            <div class="stat">
+              <div class="stat-val">64.4 FPS</div>
+              <div class="stat-lbl">RKNN 視覺特徵偵測</div>
+            </div>
+            <div class="stat">
+              <div class="stat-val">92.9%</div>
+              <div class="stat-lbl">本地意圖辨識準確率</div>
+            </div>
+            <div class="stat">
+              <div class="stat-val">100%</div>
+              <div class="stat-lbl">離線核心可用率</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive Cockpit Widget -->
+        <div class="cockpit-card" id="demo">
+          <div class="cockpit-top">
+            <span class="pill pill-live"><i class="pulse"></i> 互動模擬儀表</span>
+            <span class="cockpit-meta">RK3588 · MiniCPM5-15B</span>
+          </div>
+
+          <div class="gauge-wrap">
+            <svg viewBox="0 0 220 130" class="gauge-svg" aria-label="疲勞指數儀表">
+              <path d="M 22 112 A 88 88 0 0 1 198 112" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="16" stroke-linecap="round" />
+              <path id="gaugeArc" d="M 22 112 A 88 88 0 0 1 198 112" fill="none" stroke="#2dd4bf" stroke-width="16" stroke-linecap="round" stroke-dasharray="276.46" stroke-dashoffset="240" />
+            </svg>
+            <div class="gauge-center">
+              <div id="gaugeValue" class="gauge-num">12</div>
+              <div id="gaugeState" class="gauge-state state-safe">清醒駕駛</div>
+            </div>
+          </div>
+
+          <div class="sim-controls">
+            <button class="sim-btn active" data-score="12" data-state="清醒駕駛" data-level="safe" data-msg="目前駕駛狀態良好，視線穩定專注，祝您行車平安。">清醒 (12)</button>
+            <button class="sim-btn" data-score="56" data-state="輕微疲勞" data-level="warn" data-msg="偵測到連續眨眼與哈欠徵兆，請問您還好嗎？需要幫您找附近的休息站嗎？">警戒 (56)</button>
+            <button class="sim-btn" data-score="94" data-state="危險閉眼" data-level="danger" data-msg="⚠️ 偵測到駕駛疲勞閉眼，請立即注意行車安全！前方 1.2 公里有休息區，是否為您導航？">警示 (94)</button>
+          </div>
+
+          <div class="chat-box">
+            <div class="chat-header">
+              <span>小安語音串流回應（模擬）</span>
+              <span id="chatLatency" class="chat-badge">TTFT 0.77s · 1.4x TTS</span>
+            </div>
+            <p id="chatOutput" class="chat-text">目前駕駛狀態良好，視線穩定專注，祝您行車平安。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Video Showcase -->
+    <section id="video-demo" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">LIVE HARDWARE DEMO</span>
+          <h2>實機運作展示影片</h2>
+          <p>完整呈現 RK3588 邊緣 AI 推論與 Android 車機即時疲勞警示、語音互動與導航閉環。</p>
+        </div>
+
+        <div class="video-showcase-card">
+          <div class="video-bar">
+            <span class="pill pill-live"><i class="pulse"></i> 實機錄製 · 1080p HD</span>
+            <div class="video-meta-tags">
+              <span>MiniCPM5-15B CPU+NPU</span>
+              <span>SenseVoiceSmall ASR</span>
+              <span>OSM 畫面內導航</span>
+            </div>
+          </div>
+
+          <div class="video-frame">
+            <video class="demo-video" controls playsinline preload="metadata">
+              <source src="assets/demo.mp4" type="video/mp4" />
+              您的瀏覽器不支援 HTML5 影片播放，請改用現代瀏覽器開啟。
+            </video>
+          </div>
+
+          <div class="video-highlights">
+            <div class="vh-item">
+              <span class="vh-dot teal"></span>
+              <div>
+                <strong>即時視覺疲勞偵測</strong>
+                <p>前鏡頭 UDP 串流與 EMA 平滑疲勞儀表即時回饋</p>
+              </div>
+            </div>
+            <div class="vh-item">
+              <span class="vh-dot cyan"></span>
+              <div>
+                <strong>離線語音喚醒與對話</strong>
+                <p>喚醒詞「小安」觸發本地 ASR + MiniCPM5 串流回覆</p>
+              </div>
+            </div>
+            <div class="vh-item">
+              <span class="vh-dot amber"></span>
+              <div>
+                <strong>休息站搜尋與直接導航</strong>
+                <p>語音指令一鍵開始中控畫面內路線導航</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Architecture Diagram -->
+    <section id="architecture" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">SYSTEM ARCHITECTURE</span>
+          <h2>四模組端到端系統架構</h2>
+          <p>點擊任一模組卡片，檢視該層職責、通訊協定與埠位配置。</p>
+        </div>
+
+        <div class="arch-flow">
+          <div class="arch-node active" data-node="hmi">
+            <div class="node-step">01 · HMI</div>
+            <h3>Android 車機端</h3>
+            <p>前鏡頭取像、喚醒詞「小安」、串流文字與分段 TTS 播報、內建導航</p>
+            <span class="node-tag">Kotlin · Jetpack Compose</span>
+          </div>
+          <div class="arch-arrow">→</div>
+          <div class="arch-node" data-node="brain1">
+            <div class="node-step">02 · BRAIN1</div>
+            <h3>視覺疲勞偵測</h3>
+            <p>RKNN 478 點人臉特徵、開機個人校正、EMA 平滑疲勞儀表</p>
+            <span class="node-tag">UDP/TCP :5002 · NPU</span>
+          </div>
+          <div class="arch-arrow">→</div>
+          <div class="arch-node" data-node="brain2">
+            <div class="node-step">03 · BRAIN2</div>
+            <h3>判斷與對話中樞</h3>
+            <p>警示分級、安全預規則、0.025s 本地意圖分類、休息站搜尋與降級控制</p>
+            <span class="node-tag">Flask HTTP :5001</span>
+          </div>
+          <div class="arch-arrow">→</div>
+          <div class="arch-node" data-node="rk3588">
+            <div class="node-step">04 · RK3588 AI</div>
+            <h3>異質邊緣推論引擎</h3>
+            <p>MiniCPM5-15B（CPU+NPU）、SenseVoice ASR（CPU）、BGE-M3 向量檢索</p>
+            <span class="node-tag">:8088 · :8089 · :11434</span>
+          </div>
+        </div>
+
+        <div id="archDetail" class="arch-detail-card">
+          <div class="detail-title">Android 車機端（hmi/）技術細節</div>
+          <div class="detail-body">
+            透過 <code>AndroidCameraControl.kt</code> 單次轉換 320px JPEG Q45 影格，以 1200-byte 分塊 UDP（8 FPS）穩定傳送至 RK3588 <code>:5002</code>；語音以 <code>NpuAudioRecorder.kt</code>（16kHz PCM + RMS VAD）封裝 WAV 上傳至 <code>/asr</code>，並透過 <code>/respond/stream</code> 即時逐字顯示與 <code>StreamSpeech.kt</code> 分段播報。
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Current Models -->
+    <section id="models" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">CURRENT MODELS · RK3588</span>
+          <h2>目前採用模型與運算分工</h2>
+          <p>將 3-Core NPU、4×A76 大核與 4×A55 小核依任務特性錯峰配置，兼顧即時性與對話品質。</p>
+        </div>
+
+        <div class="cards-grid-4">
+          <article class="feature-card accent-teal">
+            <div class="card-badge">CPU + 3-Core NPU</div>
+            <h3>MiniCPM5-15B-A2.5B</h3>
+            <p class="card-role">主對話大語言模型（2M-W4A8 MoE）</p>
+            <ul>
+              <li>28 層 Sparse MoE（160 選 16 專家 + 1 共享專家）</li>
+              <li>開機 4.1 秒預載並執行 1-token 預熱常駐</li>
+              <li>首字延遲 <strong>0.77s</strong>，完整繁中句 <strong>2.36s</strong></li>
+            </ul>
+          </article>
+
+          <article class="feature-card accent-cyan">
+            <div class="card-badge">CPU · 4×A76 錯峰</div>
+            <h3>SenseVoiceSmall</h3>
+            <p class="card-role">離線中文語音辨識（ONNX int8）</p>
+            <ul>
+              <li>以 <code>onnxruntime</code> 跑於 A76 大核，不搶佔 NPU</li>
+              <li>較小核加速 <strong>3×</strong>（40 秒音檔 21.7s → 7.3s）</li>
+              <li>一般 2–5 秒駕駛語音約 <strong>0.4–0.9s</strong> 完成</li>
+            </ul>
+          </article>
+
+          <article class="feature-card accent-amber">
+            <div class="card-badge">3-Core NPU · RKNN</div>
+            <h3>MediaPipe 478 點 + LR</h3>
+            <p class="card-role">視覺特徵與疲勞儀表（brain1）</p>
+            <ul>
+              <li>FP16 RKNN 模型實測 <strong>64.4 FPS</strong>（人臉 5.99ms）</li>
+              <li>跨駕駛留一驗證疲勞分類 <strong>AUC 0.91</strong></li>
+              <li>非對稱 EMA 平滑器（上升慢、恢復快）抑制誤報</li>
+            </ul>
+          </article>
+
+          <article class="feature-card accent-purple">
+            <div class="card-badge">CPU / RAM 常駐</div>
+            <h3>BGE-M3 + intent_clf</h3>
+            <p class="card-role">語意嵌入與意圖分類（brain2）</p>
+            <ul>
+              <li>向量嵌入結合邏輯迴歸，離線準確率 <strong>92.9%</strong></li>
+              <li>平均延遲僅 <strong>0.025 秒／句</strong>（最差 0.13s）</li>
+              <li>即時判別接受、拒絕、提問、導航與緊急指令</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Model Optimization (Before vs After) -->
+    <section id="optimization" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">MAIN MODEL OPTIMIZATION</span>
+          <h2>主模型優化成效：純 CPU vs. CPU + NPU 異質推論</h2>
+          <p>以 MiniCPM5-15B-A2.5B（4×A76 CPU SDOT MoE + 3-Core NPU + 預載常駐）全面突破 LPDDR4X 頻寬瓶頸。</p>
+        </div>
+
+        <div class="opt-grid">
+          <div class="opt-bars-card">
+            <h3>關鍵延遲指標實測對比</h3>
+
+            <div class="metric-row">
+              <div class="metric-head">
+                <span>首字回應延遲（TTFT）</span>
+                <strong class="highlight">縮短 4–6×</strong>
+              </div>
+              <div class="bar-group">
+                <div class="bar-label">優化前（純 CPU 推論）</div>
+                <div class="bar-track"><div class="bar-fill bar-old" style="width: 90%">~3–5s+</div></div>
+              </div>
+              <div class="bar-group">
+                <div class="bar-label">優化後（MiniCPM5 CPU+NPU）</div>
+                <div class="bar-track"><div class="bar-fill bar-new" style="width: 18%">0.77s</div></div>
+              </div>
+            </div>
+
+            <div class="metric-row">
+              <div class="metric-head">
+                <span>繁中完整回覆時間（25 字）</span>
+                <strong class="highlight">提速 3–4×</strong>
+              </div>
+              <div class="bar-group">
+                <div class="bar-label">優化前（純 CPU 推論）</div>
+                <div class="bar-track"><div class="bar-fill bar-old" style="width: 95%">~5–10s+</div></div>
+              </div>
+              <div class="bar-group">
+                <div class="bar-label">優化後（MiniCPM5 CPU+NPU）</div>
+                <div class="bar-track"><div class="bar-fill bar-new" style="width: 28%">2.36s</div></div>
+              </div>
+            </div>
+
+            <div class="metric-row">
+              <div class="metric-head">
+                <span>CPU ASR 辨識時間（40 秒測試音檔）</span>
+                <strong class="highlight">提速 3.0×</strong>
+              </div>
+              <div class="bar-group">
+                <div class="bar-label">優化前（A55 小核 0-3）</div>
+                <div class="bar-track"><div class="bar-fill bar-old" style="width: 88%">21.7s</div></div>
+              </div>
+              <div class="bar-group">
+                <div class="bar-label">優化後（A76 大核 4-7 錯峰）</div>
+                <div class="bar-track"><div class="bar-fill bar-new" style="width: 30%">7.3s</div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="opt-table-card">
+            <h3>優化前後技術架構對照</h3>
+            <table class="compare-table">
+              <thead>
+                <tr>
+                  <th>項目</th>
+                  <th>優化前</th>
+                  <th>優化後（現行）</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>運算架構</td>
+                  <td>僅 4×A76 CPU 推論</td>
+                  <td><strong>4×A76 SDOT MoE + 3-Core NPU</strong></td>
+                </tr>
+                <tr>
+                  <td>量化技術</td>
+                  <td>傳統 GGUF Q2_K / Q4_K</td>
+                  <td><strong>2M-W4A8 + QuaRot H2048 + Draft</strong></td>
+                </tr>
+                <tr>
+                  <td>冷啟動處理</td>
+                  <td>首次請求才熱機等待</td>
+                  <td><strong>4.1s 開機預載 + 1-token 預熱常駐</strong></td>
+                </tr>
+                <tr>
+                  <td>對話語音銜接</td>
+                  <td>等待整句生成、播報「我查一下」</td>
+                  <td><strong>移除等待句 + 逐字串流 + 分段 TTS</strong></td>
+                </tr>
+                <tr>
+                  <td>資源排程</td>
+                  <td>ASR 與主模型競爭 NPU</td>
+                  <td><strong>NPU 專供主模型／視覺，ASR 錯峰跑 A76</strong></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Voice Flow -->
+    <section id="voice-flow" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">OFFLINE VOICE LOOP</span>
+          <h2>從喚醒詞「小安」到分段播報：六步全離線閉環</h2>
+          <p>即使行駛於無網路隧道或山區，偵測、對話與休息站引導依然完整運作。</p>
+        </div>
+
+        <div class="steps-grid">
+          <div class="step-card">
+            <span class="step-num">01</span>
+            <h4>喚醒詞待命</h4>
+            <p>偵測「小安」或疲勞閉眼觸發，立即回應並進入聆聽狀態。</p>
+          </div>
+          <div class="step-card">
+            <span class="step-num">02</span>
+            <h4>VAD 端點錄音</h4>
+            <p>16kHz 單聲道 PCM 搭配 RMS 能量自動斷句，封裝 WAV 上傳。</p>
+          </div>
+          <div class="step-card">
+            <span class="step-num">03</span>
+            <h4>CPU 語音辨識</h4>
+            <p>SenseVoiceSmall ONNX int8 於 A76 大核離線轉錄中文語音。</p>
+          </div>
+          <div class="step-card">
+            <span class="step-num">04</span>
+            <h4>0.025s 意圖分類</h4>
+            <p>BGE-M3 + 邏輯迴歸秒速判斷接受、拒絕、提問或緊急安全規則。</p>
+          </div>
+          <div class="step-card">
+            <span class="step-num">05</span>
+            <h4>CPU+NPU 串流生成</h4>
+            <p>MiniCPM5-15B-A2.5B 逐字回傳繁體中文回覆，TTFT 僅 0.77s。</p>
+          </div>
+          <div class="step-card">
+            <span class="step-num">06</span>
+            <h4>分段 TTS 與導航</h4>
+            <p>達標點即送入 TTS（1.4× 語速可調），並於中控畫面內直接導航。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Android App & CI/CD -->
+    <section id="android" class="section">
+      <div class="container">
+        <div class="android-banner">
+          <div class="android-copy">
+            <span class="eyebrow">ANDROID HMI · CI/CD</span>
+            <h2>原生 Android 車機 App（v1.0.14）</h2>
+            <p>
+              採用 <strong>Kotlin + Jetpack Compose</strong> 打造，內建三色疲勞儀表、決策紀錄、
+              執行期伺服器 IP 切換、語速即時微調（<code>1.0x–1.8x</code>）與 OpenStreetMap（<code>osmdroid</code>）免金鑰畫面內導航。
+              透過 GitHub Actions 搭配固定金鑰簽章與自動遞增版號，每次推送皆自動測試並發布可直接覆蓋升級的 APK。
+            </p>
+            <div class="tag-row">
+              <span>Kotlin 2.2</span>
+              <span>Jetpack Compose</span>
+              <span>CameraX + 分塊 UDP</span>
+              <span>OSM 內建導航</span>
+              <span>GitHub Actions CI/CD</span>
+            </div>
+          </div>
+          <div class="android-release">
+            <div class="release-ver">v1.0.14</div>
+            <div class="release-sub">最新簽章發行版本</div>
+            <div class="release-note">AI 模型完全運行於 RK3588 邊緣端，APK 輕量且不依賴雲端。</div>
+            <div class="release-links">
+              <a href="https://github.com/keys-lll/amsc-ai" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-primary btn-with-icon">
+                <svg class="icon-gh" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.16 1.18a10.98 10.98 0 0 1 5.76 0c2.19-1.49 3.16-1.18 3.16-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.13 0 1.54-.01 2.78-.01 3.16 0 .31.21.67.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
+                GitHub 專案
+              </a>
+              <a href="https://github.com/keys-lll/amsc-ai/releases" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-ghost">Releases 下載</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div><strong>AMSC AI 智慧座艙疲勞偵測系統</strong> · RK3588 Edge AI × Android HMI</div>
+      <div class="footer-right">
+        <a href="https://github.com/keys-lll/amsc-ai" target="_blank" rel="noopener noreferrer" class="footer-link">
+          <svg class="icon-gh" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.16 1.18a10.98 10.98 0 0 1 5.76 0c2.19-1.49 3.16-1.18 3.16-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.13 0 1.54-.01 2.78-.01 3.16 0 .31.21.67.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
+          github.com/keys-lll/amsc-ai
+        </a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
