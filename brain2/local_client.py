@@ -7,12 +7,7 @@ RK3588_LLM_URL = os.environ.get("RK3588_LLM_URL", "http://127.0.0.1:8088").rstri
 
 LOCAL_LLM_MODEL = os.environ.get("LOCAL_LLM_MODEL", "qwen3.5-2b")
 
-CARING_TONE = (
-    "你是溫柔、貼心、可靠的車內助理小安，請以自然的繁體中文回覆。"
-    "先理解對方的感受，再給具體且做得到的建議；需要時用『我們先…好嗎？』等溫和說法，"
-    "避免責備、說教、恐嚇、生硬命令或過度親暱，不要每次都使用相同開場白。"
-    "安全提醒要清楚，不因安慰而淡化疲勞或緊急風險，也不要承諾未具備的能力或編造資訊。"
-)
+CARING_TONE = ""
 
 from brain2.semantic_search import OLLAMA_KEEP_ALIVE
 
@@ -49,10 +44,9 @@ def build_prompt(priority: str, signal_type: str) -> str:
     # 2026-09-29新增：本地這一層語氣要溫柔、貼心（跟雲端的貼心語氣做出區隔），
     # （2026-10-03修正：不再要求句尾標記，來源看 source 欄位），讓駕駛用聽的就知道現在是本地在回應
     return (
-        CARING_TONE +
-        f"用一句簡短、溫柔、貼心的中文警示句子，提醒車主：偵測到駕駛「{signal_name}」，"
+        f"請用一句簡短明確的繁體中文行車安全警示提醒駕駛：偵測到「{signal_name}」，"
         f"急迫程度為「{priority}」{guideline_note}。"
-        "句子要在 25 字以內、一句話講完，不要加括號或來源標記。只回一句話，不要加任何解釋。"
+        "限制 25 字以內、一句話講完，不要加括號或來源標記，只輸出警示句。"
     )
 
 
@@ -67,11 +61,19 @@ def get_reference_guideline(signal_type: str) -> str:
         return ""
 
 
-def call_ollama_generate(prompt: str, model: str = LOCAL_LLM_MODEL, timeout: int = 20) -> str:
-    # Compatibility function name; generation is served by the RK3588 Qwen adapter.
+def call_ollama_generate(
+    prompt: str,
+    model: str = LOCAL_LLM_MODEL,
+    timeout: int = 20,
+    num_predict: int | None = None,
+) -> str:
+    # Compatibility function name; generation is served by the RK3588 LLM adapter.
+    payload = {"model": model, "prompt": prompt, "stream": False, "think": False, "keep_alive": OLLAMA_KEEP_ALIVE}
+    if num_predict is not None:
+        payload["options"] = {"num_predict": num_predict}
     response = requests.post(
         f"{RK3588_LLM_URL}/api/generate",
-        json={"model": model, "prompt": prompt, "stream": False, "think": False, "keep_alive": OLLAMA_KEEP_ALIVE},
+        json=payload,
         timeout=timeout,
     )
 
@@ -131,24 +133,20 @@ def warm_generate_model(model: str = LOCAL_LLM_MODEL, timeout: int = 90) -> bool
 
 def call_ollama(priority: str, signal_type: str, model: str = LOCAL_LLM_MODEL, timeout: int = 20) -> str:
     prompt = build_prompt(priority, signal_type)
-    return call_ollama_generate(prompt, model=model, timeout=timeout)
+    return call_ollama_generate(prompt, model=model, timeout=timeout, num_predict=48)
 
 
 def build_followup_prompt(reply_text: str) -> str:
-    # 2026-09-29改：本地這一層語氣要溫柔、貼心，跟雲端的貼心語氣做出區隔，
-    # （2026-10-03修正：不再要求句尾標記，來源看 source 欄位）
     return (
-        CARING_TONE +
-        "你是駕駛安全對話助理。系統剛剛偵測到駕駛疲勞，用語音問駕駛「還好嗎？」，"
-        f"但駕駛回答得含糊不清：「{reply_text}」。\n"
-        "請用一句簡短、直接的中文話追問，引導駕駛明確表示是需要休息還是真的沒事。"
-        "句子要在 25 字以內、一句話講完，不要加括號或來源標記。只回一句話，不要加任何解釋。"
+        "系統剛剛偵測到駕駛疲勞，用語音問駕駛「還好嗎？」，"
+        f"駕駛回答：「{reply_text}」。\n"
+        "請用一句簡短、直接的繁體中文追問，確認駕駛是否需要休息。限制 25 字以內，只回一句話。"
     )
 
 
 def generate_followup_local(reply_text: str, model: str = LOCAL_LLM_MODEL, timeout: int = 20) -> str:
     prompt = build_followup_prompt(reply_text)
-    return call_ollama_generate(prompt, model=model, timeout=timeout)
+    return call_ollama_generate(prompt, model=model, timeout=timeout, num_predict=48)
 
 
 def build_open_question_prompt(reply_text: str, poi_context: str | None = None, env_context: str | None = None) -> str:
@@ -183,16 +181,12 @@ def answer_open_question_local_stream(
 
 
 def build_environmental_prompt(rule_message: str) -> str:
-    # 2026-09-29改：本地這一層語氣要溫柔、貼心，（2026-10-03修正：不再要求句尾標記，來源看 source 欄位）
     return (
-        CARING_TONE +
-        "你是車內的駕駛安全語音助理，語氣溫柔貼心。"
-        f"系統偵測到目前的路況資訊：「{rule_message}」。\n"
-        "請用一句簡短、自然、口語化的中文提醒駕駛，意思要跟原本資訊一致。"
-        "句子要在 25 字以內、一句話講完，不要加括號或來源標記。不要加任何解釋或前綴。"
+        f"系統偵測到目前路況：「{rule_message}」。\n"
+        "請用一句簡短自然的繁體中文提醒駕駛，意思須與原本路況一致，限制 25 字以內，只輸出提醒句。"
     )
 
 
 def generate_environmental_local(rule_message: str, model: str = LOCAL_LLM_MODEL, timeout: int = 20) -> str:
     prompt = build_environmental_prompt(rule_message)
-    return call_ollama_generate(prompt, model=model, timeout=timeout)
+    return call_ollama_generate(prompt, model=model, timeout=timeout, num_predict=48)

@@ -373,7 +373,19 @@ class DriverMonitor:
         except TypeError:
             logger.warning("此版 mediapipe 不支援 output_face_blendshapes，改為不輸出；CSV 的 blink 欄將全為 NaN")
             face_options = mp_vision.FaceLandmarkerOptions(**face_kwargs)
-        self._face_landmarker = mp_vision.FaceLandmarker.create_from_options(face_options)
+        rknn_det = models_dir / "face_detector_rk3588.rknn"
+        rknn_lm = models_dir / "face_landmarks_rk3588.rknn"
+        self._face_landmarker = None
+        import os
+        if os.environ.get("USE_RKNN_FACE") == "1" and rknn_det.is_file() and rknn_lm.is_file():
+            try:
+                from .rknn_face_landmarker import RknnFaceLandmarker
+                self._face_landmarker = RknnFaceLandmarker(rknn_det, rknn_lm)
+                logger.info("Using RK3588 NPU RknnFaceLandmarker (64 FPS)")
+            except Exception as exc:
+                logger.warning("RKNN NPU init failed (%s); falling back to CPU MediaPipe", exc)
+        if self._face_landmarker is None:
+            self._face_landmarker = mp_vision.FaceLandmarker.create_from_options(face_options)
         self._hand_landmarker = mp_vision.HandLandmarker.create_from_options(
             mp_vision.HandLandmarkerOptions(
                 base_options=mp_python.BaseOptions(
@@ -463,21 +475,44 @@ class DriverMonitor:
                 self._eye_visibility.pause()
                 self._face_occlusion.pause()
                 self._calibrator.handle_missing_face()
-                if self._camera.backend_name == "android":
-                    last_ts = getattr(self, "_last_android_frame_ts", 0.0)
+                if self._camera.backend_name == 'android':
+                    last_ts = getattr(self, '_last_android_frame_ts', 0.0)
+                    if last_ts > 0.0 and (time.monotonic() - last_ts) > 3.0 and self._gauge.value > 0:
+                        self._gauge.reset()
                     if not self._calibrator.is_complete or last_ts == 0.0 or (time.monotonic() - last_ts) > 3.0:
                         self._publish_calibrating_heartbeat()
                 if self._headless and self._camera.backend_name != "android":
                     # 2026-10-02新增（設計文件§2.1）：離線跑影片，讀不到幀＝影片結束，
                     # 正常收工，不是攝影機故障（用 break 不用 continue，否則會無窮迴圈）
                     break
+                if not self._headless and self._camera.backend_name == "android":
+                    last_ts = getattr(self, "_last_android_frame_ts", 0.0)
+                    if last_ts == 0.0 or (time.monotonic() - last_ts) > 4.0:
+                        if not hasattr(self, "_waiting_frame"):
+                            import numpy as _np
+                            wf = _np.zeros((480, 640, 3), dtype=_np.uint8)
+                            wf[:] = (24, 18, 12)
+                            cv2.putText(wf, "AMSC AI - Waiting for Android HMI Camera", (48, 220),
+                                        cv2.FONT_HERSHEY_SIMPLEX, 0.75, (235, 220, 200), 2, cv2.LINE_AA)
+                            cv2.putText(wf, "Listening on :5002/camera/frame", (135, 265),
+                                        cv2.FONT_HERSHEY_SIMPLEX, 0.65, (120, 210, 140), 2, cv2.LINE_AA)
+                            self._waiting_frame = wf
+                        cv2.imshow(self.config.display.window_title, self._waiting_frame)
+                    key = cv2.waitKey(1) & 0xFF
+                    if key == ord("q"):
+                        break
+                    continue
                 logger.warning("Frame read failed — skipping.")
                 continue
 
+            self._last_android_frame_ts = time.monotonic()
             rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
             mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)
             face_result = self._face_landmarker.detect(mp_image)
-            hand_result = self._hand_landmarker.detect(mp_image)
+            self._hand_tick = getattr(self, "_hand_tick", 0) + 1
+            if self._hand_tick % 3 == 1 or not hasattr(self, "_last_hand_result"):
+                self._last_hand_result = self._hand_landmarker.detect(mp_image)
+            hand_result = self._last_hand_result
             # 用 _LegacyLandmarkList 把新版API的資料包成舊版格式，
             # 讓下面所有程式碼完全不用知道底層換過API
             detected_faces = [
@@ -921,11 +956,11 @@ class DriverMonitor:
     def _publish_calibrating_heartbeat(self) -> None:
         """校正中或暫無臉部基準時仍維持每 2 秒一次存活心跳，避免車機誤判視覺端離線。"""
         payload = {
-            "signal_type": "drowsiness",
-            "detected": False,
-            "duration_sec": 0.0,
-            "fatigue_index": self._gauge.value,
-            "gauge_ready": False,
+            'signal_type': 'drowsiness',
+            'detected': False,
+            'duration_sec': 0.0,
+            'fatigue_index': self._gauge.value,
+            'gauge_ready': False,
         }
         self._attach_teammate_fatigue(payload, None, eye_valid=False, calibrating=True)
         self._ai_agent.publish(self._agent_detection_timer.update(payload))

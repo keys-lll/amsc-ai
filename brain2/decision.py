@@ -23,9 +23,11 @@ def judge(
     if not detected:
         return "none"
 
-    # 閉眼（drowsiness）或分心（inattention）都是「眼睛沒在看路」這種直接危險，
-    # 持續超過 2 秒就算緊急（2026-09-22 跟團隊討論後，門檻從3秒收緊到2秒）
-    if signal_type in ("drowsiness", "inattention") and duration_sec > 2:
+    # 閉眼（drowsiness）持續達 1.2 秒立即判定為緊急，避免駕駛真的閉眼卻未出現紅屏與語音警示；
+    # 分心（inattention）維持超過 2 秒才緊急，避免短暫看後照鏡誤報
+    if signal_type == "drowsiness" and duration_sec >= 1.2:
+        return "urgent"
+    if signal_type == "inattention" and duration_sec > 2:
         return "urgent"
 
     # 2026-10-03必修（判斷端 6，批判報告）：原本這裡有一條「打哈欠 >3 秒＋雨／霧／凌晨 → urgent」，

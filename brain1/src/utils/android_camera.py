@@ -99,8 +99,11 @@ class AndroidCamera:
                 magic, frame_id, chunk_idx, total_chunks = UDP_HEADER.unpack_from(packet, 0)
                 if magic != UDP_MAGIC or total_chunks == 0 or total_chunks > 128 or chunk_idx >= total_chunks:
                     continue
-                if frame_id <= latest_done_id and (latest_done_id - frame_id) < 1000:
+                if frame_id <= latest_done_id and (latest_done_id - frame_id) < 30 and (time.monotonic() - owner.received) < 1.5:
                     continue
+                if frame_id < latest_done_id and ((latest_done_id - frame_id) >= 30 or (time.monotonic() - owner.received) >= 1.5):
+                    latest_done_id = 0
+                    pending.clear()
                 payload = packet[UDP_HEADER.size:]
                 if total_chunks == 1:
                     latest_done_id = frame_id
@@ -128,7 +131,7 @@ class AndroidCamera:
 
     def read(self):
         with self.condition:
-            self.condition.wait_for(lambda: self.closed or self.sequence > self.consumed, timeout=0.1)
+            self.condition.wait_for(lambda: self.closed or self.sequence > self.consumed, timeout=0.5)
             if self.closed or self.sequence == self.consumed or time.monotonic() - self.received > 2.5:
                 return False, None
             self.consumed = self.sequence
