@@ -491,10 +491,30 @@ def handle_waiting_reply(reply: str, pending: dict | None, turns: int, lookup_fn
 
 
 def handle_midway_change(reply: str, lookup_fn) -> dict | None:
-    """不在等待狀態時的換點請求；不是換點回 None。結果的 pending 是新提議（等待確認）。"""
+    """不在等待狀態時的導航請求；不是導航請求回 None。查到目的地後直接開始導航（action=start）。"""
     kind, value = detect_midway_change(reply)
     if kind == "none":
         return None
     if kind == "ask":
         return _ask_result(None, 0)
-    return _repropose(kind, value, None, 0, lookup_fn, reset_turns=True)
+    if kind == "named":
+        destination = destination_from_query(value)
+        return _result(True, start_message(destination), start(destination), True, None, 0)
+    label = _label_for(value)
+    try:
+        record = lookup_fn(value)
+    except Exception:
+        record = None
+    if record is None:
+        return _result(True, f"不好意思，附近查不到{label}。", None, True, None, 0)
+    destination = destination_from_record(record)
+    dist_km = destination.get("distance_m")
+    dist_str = f"（距離約 {dist_km / 1000:.1f} 公里）" if isinstance(dist_km, (int, float)) else ""
+    return _result(
+        True,
+        f"好的，直接開始導航到{destination['name']}{dist_str}。",
+        start(destination),
+        True,
+        None,
+        0,
+    )

@@ -13,7 +13,7 @@ logger = logging.getLogger(__name__)
 VALID_SIGNAL_TYPES = {"drowsiness", "yawning", "inattention"}
 
 # 2026-10-03必修（批判報告 P4-1）：臉／眼連續看不到幾秒就視為「感測器失效」，改送 inattention
-SENSOR_BLIND_SECONDS = 3.0
+SENSOR_BLIND_SECONDS = 8.0
 # 2026-10-03必修（P4-2）：detected=False 的心跳間隔（秒）；讓判斷端／HMI 知道大腦①還活著
 HEARTBEAT_SECONDS = 2.0
 # 2026-10-05新增（第二輪比較 debug #5，做法借自隊友版本）：傳輸韌性三個常數。

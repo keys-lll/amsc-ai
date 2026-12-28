@@ -463,6 +463,10 @@ class DriverMonitor:
                 self._eye_visibility.pause()
                 self._face_occlusion.pause()
                 self._calibrator.handle_missing_face()
+                if self._camera.backend_name == "android":
+                    last_ts = getattr(self, "_last_android_frame_ts", 0.0)
+                    if not self._calibrator.is_complete or last_ts == 0.0 or (time.monotonic() - last_ts) > 3.0:
+                        self._publish_calibrating_heartbeat()
                 if self._headless and self._camera.backend_name != "android":
                     # 2026-10-02新增（設計文件§2.1）：離線跑影片，讀不到幀＝影片結束，
                     # 正常收工，不是攝影機故障（用 break 不用 continue，否則會無窮迴圈）
