@@ -678,6 +678,7 @@ class DriverMonitor:
                                 self._calibrator.reject_obstructed_face()
                             else:
                                 self._calibrator.handle_missing_face()
+                        self._publish_calibrating_heartbeat()
                     else:
                         # 2026-10-02新增（設計文件§2.1）：headless 不觸發警報（離線不該響聲音）
                         if availability.eye and eye_res["is_drowsy"] and not self._headless:
@@ -913,11 +914,24 @@ class DriverMonitor:
                 merged[key] = payload[key]
         return merged
 
+    def _publish_calibrating_heartbeat(self) -> None:
+        """校正中或暫無臉部基準時仍維持每 2 秒一次存活心跳，避免車機誤判視覺端離線。"""
+        payload = {
+            "signal_type": "drowsiness",
+            "detected": False,
+            "duration_sec": 0.0,
+            "fatigue_index": self._gauge.value,
+            "gauge_ready": False,
+        }
+        self._attach_teammate_fatigue(payload, None, eye_valid=False, calibrating=True)
+        self._ai_agent.publish(self._agent_detection_timer.update(payload))
+
     def _publish_blind_if_needed(self, calibrating: bool) -> None:
         """2026-10-03必修（P4-1）：臉不可信或完全沒臉的幀。不到 3 秒維持舊行為（什麼都不送）；
-        ≥3 秒送 inattention。校正中不送（也不累計）。臉回來後走正常路徑送 detected=False，自然恢復。"""
+        ≥3 秒送 inattention。校正中不累計，但送存活心跳維持連線狀態。"""
         if calibrating:
             self._blind_tracker.reset()
+            self._publish_calibrating_heartbeat()
             return
         blind = self._blind_tracker.update(False)
         if blind >= SENSOR_BLIND_SECONDS:
