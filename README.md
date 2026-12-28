@@ -2,7 +2,8 @@
 
 🌐 **公開專案展示網站（含實機展示影片）**：https://keys-lll.github.io/amsc-ai/  
 📦 **Android 車機 APK 下載**：https://github.com/keys-lll/amsc-ai/releases  
-📘 **RK3588 MiniCPM5-15B 邊緣部署教學**：[rk3588/minicpm5_deploy/README.md](rk3588/minicpm5_deploy/README.md)
+⚡ **RK3588 MiniCPM5-15B 獨立部署倉庫**：https://github.com/keys-lll/MiniCPM5-15B-RK3588-NPU  
+🤗 **預打包權重下載（Hugging Face）**：https://huggingface.co/Liao00a00/MiniCPM5-15B-A2.5B-RK3588-RKP4
 
 結合 **Rockchip RK3588S（CPU + 3-Core NPU）異質邊緣運算** 與 **Android 原生車機（Kotlin + Jetpack Compose）**，實現「即時疲勞偵測 → 主動語音關懷 → 本地大模型對話 → 休息站畫面內導航」完整閉環，**100% 離線可獨立運行**。
 
@@ -21,7 +22,7 @@
 | **離線語音辨識（40 秒測試檔）** | `21.7 秒`（A55 小核 0–3） | **`7.3 秒`**（A76 大核 4–7 錯峰；一般語音 `0.4–0.9s`） | **提速 `3.0×`** |
 | **意圖分類延遲** | ~11.9 秒／句（雲端 LLM） | **`0.025 秒／句`**（BGE-M3 + LR，準確率 `92.9%`） | **提速 >400×** |
 
-> 完整 RK3588 逐題實測數據（60 題公開測試集 `pub60` 與 Baseline vs. DSpark-Tree 實測）與預打包權重下載（[Hugging Face](https://huggingface.co/Liao00a00/MiniCPM5-15B-A2.5B-RK3588-RKP4)），請見 [rk3588/minicpm5_deploy/README.md](rk3588/minicpm5_deploy/README.md)。
+> 完整 RK3588 逐題實測數據（60 題公開測試集 `pub60` 與 Baseline vs. DSpark-Tree 實測）、C++ 引擎與離線打包教學請見獨立部署倉庫 **[keys-lll/MiniCPM5-15B-RK3588-NPU](https://github.com/keys-lll/MiniCPM5-15B-RK3588-NPU)**，預打包權重見 **[Hugging Face](https://huggingface.co/Liao00a00/MiniCPM5-15B-A2.5B-RK3588-RKP4)**。
 
 ---
 
@@ -50,8 +51,8 @@ Android 車機介面   ←──GET /status (400ms) + OSM 畫面內導航──�
 
 ## 部署與建置文件
 
-- **RK3588 MiniCPM5-15B-A2.5B（CPU + 3-Core NPU）完整部署教學**：[rk3588/minicpm5_deploy/README.md](rk3588/minicpm5_deploy/README.md)
-- **RK3588 服務總覽**：[rk3588/README.md](rk3588/README.md)
+- **RK3588 MiniCPM5-15B（CPU + 3-Core NPU）獨立部署倉庫**：https://github.com/keys-lll/MiniCPM5-15B-RK3588-NPU
+- **RK3588 服務整合說明**：[rk3588/README.md](rk3588/README.md)
 - **Android 前鏡頭串流說明**：[rk3588/ANDROID_CAMERA.md](rk3588/ANDROID_CAMERA.md)
 - **Android APK 建置指南**：[rk3588/BUILD_ANDROID.md](rk3588/BUILD_ANDROID.md)
 
@@ -60,4 +61,4 @@ Android 車機介面   ←──GET /status (400ms) + OSM 畫面內導航──�
 ## 開源授權
 
 本專案採用 **[Apache License 2.0](LICENSE)** 授權。  
-上游語言模型 `openbmb/MiniCPM5-15B-A2.5B` 與 `MiniCPM5-15B-A2.5B-DSpark` 亦採用 Apache-2.0 授權；模型權重檔案因體積龐大（~8.6 GB）未納入 Git 儲存庫，請參閱 [rk3588/minicpm5_deploy/README.md](rk3588/minicpm5_deploy/README.md) 取得與打包。
+上游語言模型 `openbmb/MiniCPM5-15B-A2.5B` 與 `MiniCPM5-15B-A2.5B-DSpark` 亦採用 Apache-2.0 授權；RK3588 預打包權重與推論部署方式請參閱獨立倉庫 [keys-lll/MiniCPM5-15B-RK3588-NPU](https://github.com/keys-lll/MiniCPM5-15B-RK3588-NPU)。
