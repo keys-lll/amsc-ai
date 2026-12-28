@@ -82,6 +82,8 @@ dependencies {
     // 2026-10-02新增（設計文件§5）：Google Maps（Compose 包裝 + 底層 SDK），版本由 libs.versions.toml 統一管理
     implementation(libs.maps.compose)
     implementation(libs.play.services.maps)
+    // 免金鑰 OpenStreetMap 原生圖磚地圖（不依賴 Google Maps API Key）
+    implementation("org.osmdroid:osmdroid-android:6.1.20")
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)

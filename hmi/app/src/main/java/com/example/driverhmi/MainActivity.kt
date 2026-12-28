@@ -1490,59 +1490,15 @@ fun CenterConsoleContent(
 ) {
     Box(modifier = Modifier.fillMaxSize()) {
         if (lat != null && lon != null) {
-            // 2026-10-02新增（設計文件§5）：有座標 → 顯示真 Google Map，以車輛位置為中心
-            val carPosition = LatLng(lat, lon)
-            // 相機狀態只在第一次組合時用初始位置；之後移動交給下面的 LaunchedEffect 做動畫
-            val cameraPositionState = rememberCameraPositionState {
-                position = CameraPosition.fromLatLngZoom(carPosition, 15f)
-            }
-            // 座標變動時平滑移動相機，而不是重建地圖（為什麼：重建會閃爍且重新載入地圖磚）
-            LaunchedEffect(lat, lon, route, navigating, bearing) {
-                if (navigating) {
-                    // 導航中：鏡頭貼著車、拉近、傾斜 50 度、朝車頭方向（像一般導航 App 的視角）
-                    cameraPositionState.animate(
-                        CameraUpdateFactory.newCameraPosition(
-                            CameraPosition.Builder()
-                                .target(carPosition)
-                                .zoom(16.5f)
-                                .tilt(50f)
-                                .bearing(bearing ?: 0f)
-                                .build()
-                        )
-                    )
-                } else if (route != null && route.points.size >= 2) {
-                    // 有路線：鏡頭拉到能同時看到起點與終點
-                    val bounds = LatLngBounds.builder().also { b -> route.points.forEach { b.include(it) } }.build()
-                    cameraPositionState.animate(CameraUpdateFactory.newLatLngBounds(bounds, 90))
-                } else {
-                    cameraPositionState.animate(CameraUpdateFactory.newLatLng(carPosition))
-                }
-            }
-            GoogleMap(
-                modifier = Modifier.fillMaxSize(),
-                cameraPositionState = cameraPositionState,
-                // 車輛位置由我們自己的 Marker 畫，不開系統藍點（也免去另外要求定位權限的行為）
-                properties = MapProperties(isMyLocationEnabled = false),
-                // 中控是觸控螢幕，隱藏縮放按鈕避免遮住角落浮框
-                uiSettings = MapUiSettings(zoomControlsEnabled = false)
-            ) {
-                Marker(
-                    state = MarkerState(position = carPosition),
-                    title = "車輛位置"
-                )
-                // 2026-10-06新增：目的地圖釘＋路線折線（判斷端提議導航後出現）
-                val destLat = destination?.lat
-                val destLon = destination?.lon
-                if (destLat != null && destLon != null) {
-                    Marker(
-                        state = MarkerState(position = LatLng(destLat, destLon)),
-                        title = NavigationHelper.displayName(destination)
-                    )
-                }
-                if (route != null && route.points.size >= 2) {
-                    Polyline(points = route.points, color = Color(0xFF1E88E5), width = 14f)
-                }
-            }
+            OsmMapView(
+                lat = lat,
+                lon = lon,
+                destination = destination,
+                route = route,
+                navigating = navigating,
+                bearing = bearing,
+                modifier = Modifier.fillMaxSize()
+            )
         } else {
             // 2026-10-02新增（設計文件§5）：還沒定位 → 保留假地圖當底，疊「定位中」提示
             Image(
