@@ -30,6 +30,7 @@
         <a href="#architecture">系統架構</a>
         <a href="#models">採用模型</a>
         <a href="#optimization">主模型優化</a>
+        <a href="#hardware">部署硬體</a>
         <a href="#voice-flow">語音閉環</a>
         <a href="#android">車機 App</a>
       </nav>
@@ -378,8 +379,63 @@
       </div>
     </section>
 
+    <!-- Hardware Deployment Showcase -->
+    <section id="hardware" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">EDGE HARDWARE DEPLOYMENT</span>
+          <h2>實體部署硬體：RK3588S 邊緣運算平台</h2>
+          <p>巴掌大小的低功耗邊緣開發板，單機同時乘載 15B MoE 大模型、語音辨識、向量檢索與視覺疲勞偵測。</p>
+        </div>
+
+        <div class="hardware-card">
+          <div class="hardware-photo-wrap">
+            <img src="assets/rk3588-board.jpg" alt="RK3588S 智慧座艙邊緣運算開發板實拍（含主動散熱風扇與 Wi-Fi 6 模組）" class="hardware-photo" loading="lazy" />
+            <div class="hardware-caption">
+              <span class="pill pill-live"><i class="pulse"></i> 實機部署硬體</span>
+              <span>RK3588S · 主動風扇散熱 · Wi-Fi 6 模組</span>
+            </div>
+          </div>
+
+          <div class="hardware-specs">
+            <h3>單板全離線 AI 座艙核心</h3>
+            <p class="hardware-lead">
+              所有 AI 模型與推論服務皆預載常駐於開發板本機，透過 <strong>USB-C 供電</strong>與 <strong>Wi-Fi 6 無線熱點</strong>直接與車機平板通訊，無須雲端伺服器即可獨立運作。
+            </p>
+
+            <div class="spec-list">
+              <div class="spec-row">
+                <span class="spec-label">核心處理器</span>
+                <span class="spec-val">Rockchip RK3588S（4× Cortex-A76 + 4× Cortex-A55 八核心）</span>
+              </div>
+              <div class="spec-row">
+                <span class="spec-label">NPU 加速</span>
+                <span class="spec-val">3-Core RKNPU（6 TOPS），與 CPU 協同執行 MiniCPM5-15B MoE</span>
+              </div>
+              <div class="spec-row">
+                <span class="spec-label">系統記憶體</span>
+                <span class="spec-val">16 GB LPDDR4X（鎖定 2112 MHz / 4224 MT/s 高頻運作）</span>
+              </div>
+              <div class="spec-row">
+                <span class="spec-label">無線連接</span>
+                <span class="spec-val">Wi-Fi 6 + BT USB 網卡（自編譯 RTL8851BU 核心驅動）</span>
+              </div>
+              <div class="spec-row">
+                <span class="spec-label">常駐微服務</span>
+                <span class="spec-val">LLM <code>:8088</code> · ASR <code>:8089</code> · Embed <code>:11434</code> · Vision <code>:5002</code> · Hub <code>:5001</code></span>
+              </div>
+              <div class="spec-row">
+                <span class="spec-label">車載部署</span>
+                <span class="spec-val">主動式風扇散熱與緊湊板型，易於藏設於中控後方或手套箱</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- Voice Flow -->
-    <section id="voice-flow" class="section section-alt">
+    <section id="voice-flow" class="section">
       <div class="container">
         <div class="section-head">
           <span class="eyebrow">OFFLINE VOICE LOOP</span>
@@ -423,7 +479,7 @@
     </section>
 
     <!-- Android App & CI/CD -->
-    <section id="android" class="section">
+    <section id="android" class="section section-alt">
       <div class="container">
         <div class="android-banner">
           <div class="android-copy">

@@ -902,6 +902,102 @@ body {
   margin-top: 16px;
 }
 
+/* Hardware Deployment Showcase */
+.hardware-card {
+  background: var(--card);
+  border: 1px solid rgba(45, 212, 191, 0.24);
+  border-radius: 22px;
+  padding: 26px;
+  display: grid;
+  grid-template-columns: 0.92fr 1.08fr;
+  gap: 32px;
+  align-items: center;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(16px);
+}
+
+.hardware-photo-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.hardware-photo {
+  width: 100%;
+  height: auto;
+  max-height: 520px;
+  object-fit: contain;
+  background: rgba(11, 17, 32, 0.72);
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+  display: block;
+}
+
+.hardware-caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.hardware-specs h3 {
+  font-size: 1.5rem;
+  font-weight: 800;
+  margin-bottom: 10px;
+}
+
+.hardware-lead {
+  color: #cbd5e1;
+  font-size: 0.94rem;
+  margin-bottom: 20px;
+}
+
+.hardware-lead strong {
+  color: var(--text);
+}
+
+.spec-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.spec-row {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 12px;
+  align-items: baseline;
+  background: rgba(11, 17, 32, 0.62);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 14px;
+}
+
+.spec-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--teal);
+  letter-spacing: 0.02em;
+}
+
+.spec-val {
+  font-size: 0.88rem;
+  color: var(--text);
+}
+
+.spec-val code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.82rem;
+  color: var(--cyan);
+  background: rgba(56, 189, 248, 0.12);
+  padding: 1px 6px;
+  border-radius: 5px;
+}
+
 /* Footer */
 .footer {
   border-top: 1px solid var(--border);
@@ -937,7 +1033,8 @@ body {
   .hero-grid,
   .opt-grid,
   .android-banner,
-  .video-highlights {
+  .video-highlights,
+  .hardware-card {
     grid-template-columns: 1fr;
   }
   .cards-grid-4 {
