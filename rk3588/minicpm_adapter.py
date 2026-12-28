@@ -25,15 +25,21 @@ def _raise_nofile():
 
 
 class MiniCPMEngine:
-    def __init__(self, use_draft: bool = True):
+    def __init__(self, mode: str = "dspark-tree"):
         self.tok = QwenBPE(os.path.join(MODEL_DIR, "tokenizer.json"))
         self.lock = threading.Lock()
-        self.use_draft = use_draft
+        self.mode = mode
         self.proc = None
         self._start_proc()
 
     def _start_proc(self):
-        args = [BIN_PATH, PACK_DIR] + (["--draft"] if self.use_draft else [])
+        flag_map = {
+            "dspark-tree": ["--dspark-tree"],
+            "dspark": ["--dspark"],
+            "draft": ["--draft"],
+            "base": [],
+        }
+        args = [BIN_PATH, PACK_DIR] + flag_map.get(self.mode, ["--dspark-tree"])
         self.proc = subprocess.Popen(
             args,
             stdin=subprocess.PIPE,
@@ -50,10 +56,18 @@ class MiniCPMEngine:
                 return
         raise RuntimeError("minicpm5_15b_npu exited before [READY]")
 
+    def _reset(self):
+        self.proc.stdin.write("RESET\n")
+        self.proc.stdin.flush()
+        for line in self.proc.stdout:
+            if line.startswith("[OK]"):
+                return
+
     def _warmup(self):
         """Run a 1-token prefill+decode warmup so NPU/KV pages are resident."""
         ids = [0] + self.tok.encode("<|im_start|>user\nhi<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n")
-        self.proc.stdin.write(f"RESET\nRUN {len(ids)} 1 " + " ".join(map(str, ids)) + "\n")
+        self._reset()
+        self.proc.stdin.write(f"RUN {len(ids)} 1 " + " ".join(map(str, ids)) + "\n")
         self.proc.stdin.flush()
         for line in self.proc.stdout:
             s = line.strip()
@@ -74,7 +88,8 @@ class MiniCPMEngine:
         ids = [0] + self.tok.encode(chatml)
         with self.lock:
             self._ensure_proc()
-            cmd = f"RESET\nRUN {len(ids)} {max_gen} " + " ".join(map(str, ids)) + "\n"
+            self._reset()
+            cmd = f"RUN {len(ids)} {max_gen} " + " ".join(map(str, ids)) + "\n"
             self.proc.stdin.write(cmd)
             self.proc.stdin.flush()
             out_ids = []
@@ -173,16 +188,16 @@ def main():
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8088)
     parser.add_argument("--model-name", default="minicpm5-15b")
-    parser.add_argument("--max-tokens", type=int, default=256)
-    parser.add_argument("--no-draft", action="store_true")
+    parser.add_argument("--max-tokens", type=int, default=160)
+    parser.add_argument("--mode", choices=["dspark-tree", "dspark", "draft", "base"], default="dspark-tree")
     args = parser.parse_args()
 
-    engine = MiniCPMEngine(use_draft=not args.no_draft)
+    engine = MiniCPMEngine(mode=args.mode)
     srv = ThreadingHTTPServer(
         (args.host, args.port),
         make_handler(engine, args.model_name, args.max_tokens),
     )
-    print(f"minicpm_adapter listening on {args.host}:{args.port} (model={args.model_name})", flush=True)
+    print(f"minicpm_adapter listening on {args.host}:{args.port} (model={args.model_name}, mode={args.mode})", flush=True)
     srv.serve_forever()
 
 

@@ -158,7 +158,7 @@ def build_open_question_prompt(reply_text: str, poi_context: str | None = None, 
     # 在安全情境下很危險
     # 2026-09-29再新增：跟 cloud_client.py 同樣邏輯，把 app.py 用
     # nearby_stops_client 查到的真實資料當作唯一可講的具體資訊餵給AI
-    parts = [reply_text]
+    parts = [reply_text, "請用繁體中文簡潔回答，限制在 150 字以內。"]
     if poi_context:
         parts.append(f"附近地點參考：{poi_context}")
     if env_context:
