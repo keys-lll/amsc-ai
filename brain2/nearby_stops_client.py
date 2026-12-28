@@ -31,8 +31,11 @@ _POI_QUERIES: dict[str, tuple[str, str]] = {
     "convenience": ('node["shop"="convenience"](around:{radius},{lat},{lon});', "超商"),
     "fuel": ('node["amenity"="fuel"](around:{radius},{lat},{lon});', "加油站"),
     "rest_area": (
-        'node["highway"="services"](around:{radius},{lat},{lon});'
-        'node["amenity"="rest_area"](around:{radius},{lat},{lon});',
+        '(\n'
+        '  nwr["highway"="services"](around:{radius},{lat},{lon});\n'
+        '  nwr["highway"="rest_area"](around:{radius},{lat},{lon});\n'
+        '  nwr["amenity"="rest_area"](around:{radius},{lat},{lon});\n'
+        ');',
         "休息站",
     ),
     "restaurant": ('node["amenity"="restaurant"](around:{radius},{lat},{lon});', "餐廳"),
@@ -275,10 +278,11 @@ def _fetch_candidates(
         if hit is not None:
             return _Candidates(hit, "cache", "osm")
         query_fragment, _label = _POI_QUERIES[poi_type]
+        effective_radius = max(radius_meters, 25000) if poi_type == "rest_area" else radius_meters
         query = (
             "[out:json];\n"
-            + query_fragment.format(radius=radius_meters, lat=lat_rounded, lon=lon_rounded)
-            + "\nout body 5;"
+            + query_fragment.format(radius=effective_radius, lat=lat_rounded, lon=lon_rounded)
+            + "\nout center 10;"
         )
         last_error: Exception | None = None
         per_try = min(timeout, MIRROR_TIMEOUT_SECONDS)
@@ -301,7 +305,12 @@ def _fetch_candidates(
                 print(f"[poi] 鏡像站 {host} 失敗：{type(error).__name__}" + (f" HTTP {status}" if status else ""))
                 continue
             candidates = tuple(
-                {"tags": e.get("tags", {}), "lat": e.get("lat"), "lon": e.get("lon")} for e in elements
+                {
+                    "tags": e.get("tags", {}),
+                    "lat": e.get("lat") if e.get("lat") is not None else (e.get("center") or {}).get("lat"),
+                    "lon": e.get("lon") if e.get("lon") is not None else (e.get("center") or {}).get("lon"),
+                }
+                for e in elements
             )
             # 回 200 但帶 remark（鏡像站過載／查詢被截斷）且內容是空的，不是真的「附近沒有」，不快取
             if candidates or not body.get("remark"):
