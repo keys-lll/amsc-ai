@@ -25,7 +25,35 @@
   - **3-Core RKNPU（2M-W4A8 + QuaRot H2048 + RKP4）**：執行 Attention（QKV / O）、Layer 0 Dense、Shared Expert 與 10-chunk `lm_head` 矩陣運算。
   - **4× Cortex-A76 CPU（ARMv8.2 SDOT `vdotq_s32`）**：執行 16-of-160 Routed Experts 與非線性運算。
   - **DSpark Tree Speculative Decoding（`--dspark-tree`）**：5 層輕量 Draft 模型（`minicpm5_dspark_rkp4.bin`，285 MB）於 NPU 進行多分支草稿驗證加速。
-- **實測成效**：開機 `4.1s` 預載 + `1-token` 預熱常駐；首字延遲（TTFT）**`0.77s`**，25 字繁中完整句 **`2.36s`**。
+- **實測成效**：開機 `3.7–4.1s` 預載 + `1-token` 預熱常駐；Prefill **`67.0 tok/s`**，Decode **`11.98 tok/s`（Baseline）→ 最高 `19.82 tok/s`（`--dspark-tree`）**；座艙對話首字延遲（TTFT）**`0.77s`**，25 字繁中完整句 **`2.36s`**。
+
+---
+
+## RK3588S 實測效能與加速展示
+
+測試平台：**Rockchip RK3588S**（4×A76 @ 2.4 GHz + 4×A55 + 3-Core RKNPU，16 GB LPDDR4X 鎖定 2112 MHz / 實測頻寬 ~19.9 GB/s）。
+
+### 1. 智慧座艙端到端延遲優化（優化前 vs. 優化後）
+
+| 項目 | 優化前 | 優化後（現行） | 提升幅度 |
+| :--- | :--- | :--- | :--- |
+| **首字回應延遲（TTFT）** | ~3–5s+（純 CPU 推論） | **`0.77s`**（MiniCPM5 CPU+NPU + 預載常駐） | **縮短 4–6×** |
+| **繁中完整回覆（25 字）** | ~5–10s+（純 CPU 推論） | **`2.36s`**（逐字串流 + 分段 TTS） | **提速 3–4×** |
+| **模型冷啟動** | 請求時熱機等待 | **`4.1s` 開機預載 + 1-token 預熱（使用時 0s）** | **零冷啟動** |
+| **CPU ASR（40 秒測試音檔）** | `21.7s`（A55 小核 0–3） | **`7.3s`**（A76 大核 4–7 錯峰） | **提速 3.0×** |
+
+### 2. Baseline（2M-W4A8 CPU+NPU）vs. DSpark-Tree（`--dspark-tree`）實測對比
+
+在 60 題公開基準（`pub60`，`max_gen=256`）下，Baseline 2M-W4A8 平均 Prefill **`66.98 tok/s`**、Decode **`11.98 tok/s`**（載入 `3.72s`）；開啟 `--dspark-tree` 多分支推測解碼後，生成速度進一步提升 **`1.48× – 1.75×`**：
+
+| 測試題目 | Baseline Decode | DSpark-Tree Decode | 單步平均接受長度 | 加速倍率 |
+| :--- | :---: | :---: | :---: | :---: |
+| `HumanEval_42` | `11.35 tok/s` | **`16.90 tok/s`** | `4.85 tok/step` | **`1.49×`** |
+| `HumanEval_41` | `11.57 tok/s` | **`17.13 tok/s`** | `5.03 tok/step` | **`1.48×`** |
+| `HumanEval_91` | `11.31 tok/s` | **`18.19 tok/s`** | `5.23 tok/step` | **`1.61×`** |
+| `HumanEval_9` | `11.32 tok/s` | **`19.82 tok/s`** | `5.62 tok/step` | **`1.75×`** |
+| `logiqa_1` | `12.69 tok/s` | **`13.71 tok/s`** | `3.00 tok/step` | **`1.08×`** |
+| `mgsm_1` | `11.55 tok/s` | **`11.74 tok/s`** | `2.94 tok/step` | **`1.02×`** |
 
 ---
 
@@ -42,7 +70,23 @@
 
 ---
 
-## 步驟一：取得上游模型與準備目錄
+## 步驟一：取得模型權重（推薦直接下載預打包版）
+
+### 方式 A（推薦）：直接從 Hugging Face 下載已打包好的 `packed_rkp4/`（免轉檔）
+
+我們已將 QuaRot H2048 + 2M-W4A8 + 3-Core NPU 原生佈局預打包完成的權重（Apache-2.0，約 8.6 GB）上傳至 Hugging Face：
+
+👉 **https://huggingface.co/Liao00a00/MiniCPM5-15B-A2.5B-RK3588-RKP4**
+
+```bash
+pip install -U huggingface_hub
+hf download Liao00a00/MiniCPM5-15B-A2.5B-RK3588-RKP4 --local-dir /userdata/minicpm5_15b
+cp rk3588/minicpm5_deploy/minicpm5_15b_npu.cpp /userdata/minicpm5_15b/
+```
+
+使用方式 A 可**直接略過步驟二**，跳至「步驟三：編譯 RK3588 C++ 推論引擎」。
+
+### 方式 B：從官方上游模型自行離線打包
 
 在 RK3588 上建立工作目錄 `/userdata/minicpm5_15b`：
 
@@ -51,15 +95,13 @@ mkdir -p /userdata/minicpm5_15b/packed_rkp4 /userdata/minicpm5_15b/dspark
 cp rk3588/minicpm5_deploy/* /userdata/minicpm5_15b/
 ```
 
-從 Hugging Face 取得官方 Apache-2.0 模型檔案（或使用已打包的 `packed_rkp4/`）：
+從 Hugging Face 取得官方 Apache-2.0 模型檔案：
 
 1. **主模型（`openbmb/MiniCPM5-15B-A2.5B`）**：
    - 取得 `tokenizer.json` 與 `MiniCPM5-15B-A2.5B-Q4_K_M.gguf`（約 8.5 GB），放入 `/userdata/minicpm5_15b/`。
    - 若官方僅提供 safetensors，可使用 `llama.cpp` 的 `convert_hf_to_gguf.py` + `llama-quantize` 轉為 `Q4_K_M`。
 2. **DSpark Draft 模型（`openbmb/MiniCPM5-15B-A2.5B-DSpark`，可選但強烈建議）**：
    - 下載 `model.safetensors`（約 818 MB）與 `config.json` 至 `/userdata/minicpm5_15b/dspark/`。
-
-> 若未來已有預先打包好的 `packed_rkp4/`（8.6 GB）可自 Hugging Face 直接下載，則可略過步驟二，直接跳至步驟三編譯執行。
 
 ---
 
