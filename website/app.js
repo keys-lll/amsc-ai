@@ -79,7 +79,7 @@ const nodeDetails = {
   },
   brain1: {
     title: "視覺疲勞偵測（brain1/）技術細節",
-    body: "於 RK3588 3-Core NPU 執行 FP16 轉換之 <code>RknnFaceLandmarker</code>（實測 64.4 FPS），完成 2 秒開機個人校正後，結合閉眼（1.2s）、轉頭/點頭（2.0s）、哈欠（1.5s）門檻與非對稱 EMA 平滑器（<code>alpha_up=0.12 / alpha_down=0.30</code>）即時輸出 0–100 疲勞指數。",
+    body: "於 RK3588 CPU 錯峰執行 <code>MediaPipe FaceLandmarker</code>（避免與常駐 3-Core NPU 的 MiniCPM5-15B 搶鎖），完成 2 秒開機個人校正後，結合閉眼（1.8s）、轉頭／點頭（2.5s）、哈欠（2.0s）門檻與非對稱 EMA 平滑器（<code>alpha_up=0.12 / alpha_down=0.30</code>）即時輸出 0–100 疲勞指數。",
   },
   brain2: {
     title: "判斷與對話中樞（brain2/）技術細節",

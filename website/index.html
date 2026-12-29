@@ -70,8 +70,8 @@
               <div class="stat-lbl">MiniCPM5 首字延遲</div>
             </div>
             <div class="stat">
-              <div class="stat-val">64.4 FPS</div>
-              <div class="stat-lbl">RKNN 視覺特徵偵測</div>
+              <div class="stat-val">AUC 0.91</div>
+              <div class="stat-lbl">跨駕駛疲勞偵測</div>
             </div>
             <div class="stat">
               <div class="stat-val">92.9%</div>
@@ -192,8 +192,8 @@
           <div class="arch-node" data-node="brain1">
             <div class="node-step">02 · BRAIN1</div>
             <h3>視覺疲勞偵測</h3>
-            <p>RKNN 478 點人臉特徵、開機個人校正、EMA 平滑疲勞儀表</p>
-            <span class="node-tag">UDP/TCP :5002 · NPU</span>
+            <p>MediaPipe CPU 478 點人臉特徵、開機個人校正、EMA 平滑疲勞儀表</p>
+            <span class="node-tag">UDP/TCP :5002 · CPU</span>
           </div>
           <div class="arch-arrow">→</div>
           <div class="arch-node" data-node="brain2">
@@ -253,11 +253,11 @@
           </article>
 
           <article class="feature-card accent-amber">
-            <div class="card-badge">3-Core NPU · RKNN</div>
+            <div class="card-badge">CPU 錯峰 · 零 NPU 爭搶</div>
             <h3>MediaPipe 478 點 + LR</h3>
             <p class="card-role">視覺特徵與疲勞儀表（brain1）</p>
             <ul>
-              <li>FP16 RKNN 模型實測 <strong>64.4 FPS</strong>（人臉 5.99ms）</li>
+              <li>以 MediaPipe CPU 擷取 478 點人臉特徵，避免與 15B 主模型搶佔 NPU</li>
               <li>跨駕駛留一驗證疲勞分類 <strong>AUC 0.91</strong></li>
               <li>非對稱 EMA 平滑器（上升慢、恢復快）抑制誤報</li>
             </ul>
@@ -369,8 +369,8 @@
                 </tr>
                 <tr>
                   <td>資源排程</td>
-                  <td>ASR 與主模型競爭 NPU</td>
-                  <td><strong>NPU 專供主模型／視覺，ASR 錯峰跑 A76</strong></td>
+                  <td>ASR 與視覺與主模型競爭 NPU</td>
+                  <td><strong>3-Core NPU 專供主模型，ASR 與視覺錯峰跑 CPU</strong></td>
                 </tr>
               </tbody>
             </table>
